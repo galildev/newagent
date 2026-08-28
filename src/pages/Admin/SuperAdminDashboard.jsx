@@ -107,10 +107,16 @@ export default function SuperAdminDashboard() {
         };
       });
       
-      const independentEmployees = allEmployees.filter(emp => emp.businessId === 'independent' || emp.role === 'independent');
-      if (independentEmployees.length > 0) {
+      // Track assigned employees
+      const assignedIds = new Set();
+      branches.forEach(b => b.employees.forEach(e => assignedIds.add(e.id)));
+      
+      // Find all employees that were not assigned to any business branch (excluding the CEO)
+      const unassignedEmployees = allEmployees.filter(emp => !assignedIds.has(emp.id || emp.email) && emp.role !== 'ceo' && emp.email !== currentUser?.email);
+      
+      if (unassignedEmployees.length > 0) {
         let indBranchCost = 0;
-        const processedIndEmployees = independentEmployees.map(emp => {
+        const processedIndEmployees = unassignedEmployees.map(emp => {
           const empShifts = allShifts.filter(s => 
             (s.employeeEmail === emp.email || s.employeeId === emp.id) &&
             new Date(s.start).getMonth() === currentMonth &&
@@ -124,8 +130,8 @@ export default function SuperAdminDashboard() {
           
           return {
             id: emp.id || emp.email,
-            name: emp.name,
-            role: emp.role || 'כללי',
+            name: emp.name || 'ללא שם',
+            role: emp.role || 'עצמאי/לא משויך',
             grossPay: parseFloat(calcResult.totalGrossPay) || 0,
             employerCost: empCost
           };
@@ -135,7 +141,7 @@ export default function SuperAdminDashboard() {
         
         branches.push({
           id: 'independent',
-          name: 'עובדים עצמאיים (מעקב אישי)',
+          name: 'עובדים עצמאיים ומשתמשים ללא עסק',
           manager: 'ניהול עצמי',
           cost: indBranchCost,
           employees: processedIndEmployees
@@ -280,20 +286,22 @@ export default function SuperAdminDashboard() {
                     }}>
                       עלות שכר נוכחית: ₪{branch.cost.toLocaleString()}
                     </span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        impersonateBranch(branch.id);
-                        navigate('/manager');
-                      }}
-                      style={{ 
-                        fontSize: '0.75rem', background: '#dbeafe', color: '#1d4ed8', fontWeight: 'bold', 
-                        padding: '0.25rem 0.75rem', borderRadius: '9999px', border: 'none', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', gap: '0.25rem'
-                      }}
-                    >
-                      היכנס כמנהל <ChevronRight size={14} />
-                    </button>
+                    {branch.id !== 'independent' && (
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          impersonateBranch(branch.id);
+                          navigate('/manager');
+                        }}
+                        style={{ 
+                          fontSize: '0.75rem', background: '#dbeafe', color: '#1d4ed8', fontWeight: 'bold', 
+                          padding: '0.25rem 0.75rem', borderRadius: '9999px', border: 'none', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', gap: '0.25rem'
+                        }}
+                      >
+                        היכנס כמנהל <ChevronRight size={14} />
+                      </button>
+                    )}
                     <button 
                       onClick={async (e) => {
                         e.stopPropagation();

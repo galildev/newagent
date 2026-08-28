@@ -27,9 +27,6 @@ const BTL_RATE_REDUCED = 0.0040;     // ביטוח לאומי מופחת (0.4%)
 const HEALTH_RATE_REDUCED = 0.0310;  // מס בריאות מופחת (3.1%) -> סה"כ ~3.5%
 const BTL_RATE_FULL = 0.07;          // ביטוח לאומי מלא (7%)
 const HEALTH_RATE_FULL = 0.0500;     // מס בריאות מלא (5%) -> סה"כ ~12%
-// Note: Actuall total reduced is ~3.5%, total full is ~12% for employee. 
-// Official: 3.95% total reduced, 17.83% total full (employer+employee). 
-// Employee share: ~3.5% (0.4% BTL + 3.1% Health), and 12% (7% BTL + 5% Health)
 
 // 3. Pension (פנסיית חובה)
 const PENSION_EMPLOYEE_RATE = 0.06; // 6% הפרשת עובד תגמולים
@@ -41,14 +38,61 @@ const HISHTALMUT_EMPLOYEE_RATE = 0.025; // 2.5% ניכוי עובד
 const HISHTALMUT_EMPLOYER_RATE = 0.075; // 7.5% הפרשת מעסיק
 const HISHTALMUT_TAX_FREE_CEILING = 15712; // תקרה פטורה ממס (בערך 15,712 ש"ח לחודש)
 
+// 5. Periphery Cities Tax Discount (הנחות ממס הכנסה ליישובי פריפריה - מדגם מייצג 2026)
+export const PERIPHERY_CITIES_DISCOUNTS = {
+  'קרית שמונה': 0.20,
+  'שדרות': 0.20,
+  'מצפה רמון': 0.20,
+  'אופקים': 0.18,
+  'נתיבות': 0.16,
+  'עכו': 0.12,
+  'נהריה': 0.12,
+  'טבריה': 0.12,
+  'אילת': 0.10,
+  'צפת': 0.10,
+  'קצרין': 0.10,
+  'חצור הגלילית': 0.10,
+  'מעלות תרשיחא': 0.10,
+  'בית שאן': 0.10,
+  'שלומי': 0.10,
+  'דימונה': 0.16,
+  'ירוחם': 0.16,
+  'ערד': 0.16,
+  'כסרא סמיע': 0.12
+};
+
 /**
- * Calculates Income Tax based on Gross Salary and Tax Credit Points
+ * Calculate total Tax Credit Points (נקודות זיכוי) based on profile
  */
-export function calculateIncomeTax(grossSalary, taxCreditPoints = 2.25, isPeripheralResident = false) {
-  if (isPeripheralResident) {
-    // Kiryat Shmona / Peripheral town tax benefit (20% exemption up to high ceiling)
-    return 0;
+export function calculateTaxCreditPoints(profile) {
+  let points = 2.25; // Base resident of Israel
+  
+  if (profile?.gender === 'female') {
+    points += 0.5;
   }
+  
+  if (profile?.isSoldier) {
+    points += 2.0; // Assuming full service for simplicity (adds 2 pts)
+  }
+  
+  if (profile?.extraTaxPoints) {
+    points += parseFloat(profile.extraTaxPoints) || 0;
+  }
+  
+  return points;
+}
+
+/**
+ * Calculates Income Tax based on Gross Salary and Tax Profile
+ */
+export function calculateIncomeTax(grossSalary, taxProfile = {}) {
+  // Check for full tax exemption (100% disability, blind)
+  if (taxProfile?.isExempt) {
+    return 0; // Exempt up to ~400k ILS/year, assuming monthly is covered
+  }
+
+  // Calculate points
+  const points = calculateTaxCreditPoints(taxProfile);
 
   let remainingSalary = grossSalary;
   let totalTax = 0;
@@ -67,8 +111,14 @@ export function calculateIncomeTax(grossSalary, taxCreditPoints = 2.25, isPeriph
   }
 
   // Deduct tax credit points
-  const creditValue = taxCreditPoints * TAX_CREDIT_POINT_VALUE;
-  const finalTax = Math.max(0, totalTax - creditValue);
+  const creditValue = points * TAX_CREDIT_POINT_VALUE;
+  let finalTax = Math.max(0, totalTax - creditValue);
+
+  // Apply City Discount (הנחת פריפריה)
+  if (taxProfile?.city && PERIPHERY_CITIES_DISCOUNTS[taxProfile.city]) {
+    const discountRate = PERIPHERY_CITIES_DISCOUNTS[taxProfile.city];
+    finalTax = finalTax * (1 - discountRate);
+  }
 
   return finalTax;
 }
@@ -131,7 +181,7 @@ export function calculateKerenHishtalmut(grossSalary, hasHishtalmut = true) {
 /**
  * Master function to convert Gross to Net Salary and Employer Cost
  */
-export function calculateNetSalary(grossSalary, taxCreditPoints = 2.25, employeeContext = {}) {
+export function calculateNetSalary(grossSalary, employeeContext = {}) {
   const { startDate, hasStudyFund, hasExistingPension } = employeeContext;
   
   if (grossSalary <= 0) {
@@ -170,8 +220,9 @@ export function calculateNetSalary(grossSalary, taxCreditPoints = 2.25, employee
   
   // Calculate Tax (adding taxable part of Keren Hishtalmut if exceeds ceiling)
   const taxableSalary = grossSalary + hishtalmut.taxableEmployerPart;
-  const isPeripheralResident = Boolean(employeeContext?.isPeripheralResident);
-  const tax = calculateIncomeTax(taxableSalary, taxCreditPoints, isPeripheralResident);
+  
+  // Pass the entire employeeContext (which now acts as taxProfile) to the new calculateIncomeTax
+  const tax = calculateIncomeTax(taxableSalary, employeeContext);
   
   const social = calculateSocialSecurity(grossSalary);
 

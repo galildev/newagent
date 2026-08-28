@@ -271,7 +271,7 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
   totalBonusPay += fixedBonus;
 
   // Calculate Net Salary using the 2026 Tax Engine
-  const netSalaryBreakdown = calculateNetSalary(totalGrossPay, taxCreditPoints, employeeContext);
+  const netSalaryBreakdown = calculateNetSalary(totalGrossPay, employeeContext);
 
   // Apply Fixed Personal Deductions (e.g. fines, insurance) to the Net Salary Breakdown
   const fixedDeduction = parseFloat(employeeContext.fixedDeduction) || 0;

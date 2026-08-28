@@ -81,7 +81,7 @@ export default function IndependentDashboard() {
         completedShifts, 
         baseRate, 
         currentUser?.receivesTravel !== false, 
-        currentUser?.taxCreditPoints || 2.25, 
+        currentUser?.taxCreditPoints || 2.25,
         currentUser?.employmentType || 'hourly', 
         currentUser || {}
       );

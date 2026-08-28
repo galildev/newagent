@@ -58,6 +58,10 @@ export default function IndependentSettings() {
         studyFundRate: currentUser.studyFundRate || prev.studyFundRate,
         standardHoursLimit: currentUser.standardHoursLimit || prev.standardHoursLimit,
         gender: currentUser.gender || prev.gender,
+        city: currentUser.city || '',
+        isSoldier: Boolean(currentUser.isSoldier),
+        isExempt: Boolean(currentUser.isExempt),
+        extraTaxPoints: currentUser.extraTaxPoints || 0,
         fixedBonus: currentUser.fixedBonus || prev.fixedBonus,
         fixedDeduction: currentUser.fixedDeduction || prev.fixedDeduction
       }));
@@ -80,8 +84,10 @@ export default function IndependentSettings() {
       name: formData.name,
       baseRate: parseFloat(formData.baseRate) || 0,
       employmentType: formData.employmentType,
-      taxCreditPoints: parseFloat(formData.taxCreditPoints) || 2.25,
-      isPeripheralResident: Boolean(formData.isPeripheralResident),
+      city: formData.city || '',
+      isSoldier: Boolean(formData.isSoldier),
+      isExempt: Boolean(formData.isExempt),
+      extraTaxPoints: parseFloat(formData.extraTaxPoints) || 0,
       monthlyNormHours: parseInt(formData.monthlyNormHours) || 182,
       defaultBreakMinutes: parseInt(formData.defaultBreakMinutes) || 0,
       foodAllowanceMode: formData.foodAllowanceMode,
@@ -247,32 +253,63 @@ export default function IndependentSettings() {
           </h2>
 
           <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>סה"כ נקודות זיכוי במס</label>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>יישוב מגורים (להנחת פריפריה)</label>
+            <input 
+              type="text" 
+              name="city" 
+              value={formData.city || ''} 
+              onChange={handleChange}
+              placeholder="למשל: תל אביב, עכו, שדרות..."
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+            />
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem', display: 'block' }}>
+              הקלד את עיר המגורים. אם היא זכאית להטבת מס, המערכת תחשב אותה אוטומטית.
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', padding: '0.85rem', background: '#f5f3ff', borderRadius: '12px', border: '1px solid #ddd6fe' }}>
+            <input 
+              type="checkbox" 
+              name="isSoldier" 
+              id="isSoldier_ind"
+              checked={formData.isSoldier || false} 
+              onChange={handleChange}
+              style={{ width: '1.2rem', height: '1.2rem', accentColor: '#7c3aed' }}
+            />
+            <label htmlFor="isSoldier_ind" style={{ fontSize: '0.88rem', fontWeight: 800, color: '#5b21b6', cursor: 'pointer' }}>
+              חייל/ת משוחרר/ת (ב-3 השנים האחרונות)
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', padding: '0.85rem', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fecaca' }}>
+            <input 
+              type="checkbox" 
+              name="isExempt" 
+              id="isExempt_ind"
+              checked={formData.isExempt || false} 
+              onChange={handleChange}
+              style={{ width: '1.2rem', height: '1.2rem', accentColor: '#dc2626' }}
+            />
+            <label htmlFor="isExempt_ind" style={{ fontSize: '0.88rem', fontWeight: 800, color: '#991b1b', cursor: 'pointer' }}>
+              פטור ממס (נכה 100% / עיוור)
+            </label>
+          </div>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
+              נקודות זכות נוספות (עבור ילדים, חד הוריות, תואר אקדמי וכו')
+            </label>
             <input 
               type="number" 
               step="0.25"
-              name="taxCreditPoints" 
-              value={formData.taxCreditPoints} 
+              name="extraTaxPoints" 
+              value={formData.extraTaxPoints || 0} 
               onChange={handleChange}
               style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
             />
             <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem', display: 'block' }}>
-              ערך נקודת זיכוי בשנת 2026: ₪242 לחודש.
+              לדוגמה: אם יש לך 2 ילדים, הוסף את הנקודות המתאימות.
             </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem', background: '#f5f3ff', borderRadius: '12px', border: '1px solid #ddd6fe' }}>
-            <input 
-              type="checkbox" 
-              name="isPeripheralResident" 
-              id="isPeripheralResident"
-              checked={formData.isPeripheralResident} 
-              onChange={handleChange}
-              style={{ width: '1.2rem', height: '1.2rem', accentColor: '#7c3aed' }}
-            />
-            <label htmlFor="isPeripheralResident" style={{ fontSize: '0.88rem', fontWeight: 800, color: '#5b21b6', cursor: 'pointer' }}>
-              תושב יישוב מוטב 🏔️ (פטור מס הכנסה)
-            </label>
           </div>
         </div>
 

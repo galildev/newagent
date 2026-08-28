@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
-import { Save, User } from 'lucide-react';
+import { Save, User, Award } from 'lucide-react';
 import { updateEmployee } from '../../services/firebaseService';
 
 export default function EmployeeSettings() {
@@ -81,6 +81,83 @@ export default function EmployeeSettings() {
           <div>
             <div className="font-bold text-sm">זכאי להחזרי נסיעות?</div>
             <div className="text-xs text-secondary">מוסיף אוטומטית כ-22.60₪ לכל יום עבודה (לפי חוק).</div>
+          </div>
+        </div>
+
+        {/* Taxes & Credits */}
+        <div style={{ background: 'white', borderRadius: '20px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 15px rgba(0,0,0,0.02)', marginBottom: '1.5rem' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Award size={18} color="#8b5cf6" /> נקודות זיכוי ומס הכנסה (2026)
+          </h2>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>מגדר</label>
+            <select 
+              name="gender" 
+              value={formData.gender || 'male'} 
+              onChange={handleChange}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', background: 'white', outline: 'none' }}
+            >
+              <option value="male">זכר (2.25 נקודות בסיס)</option>
+              <option value="female">נקבה (2.75 נקודות בסיס)</option>
+            </select>
+          </div>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>יישוב מגורים (להנחת פריפריה)</label>
+            <input 
+              type="text" 
+              name="city" 
+              value={formData.city || ''} 
+              onChange={handleChange}
+              placeholder="למשל: תל אביב, עכו, שדרות..."
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+            />
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem', display: 'block' }}>
+              הקלד את עיר המגורים. אם היא זכאית להטבת מס, המערכת תחשב אותה אוטומטית.
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', padding: '0.85rem', background: '#f5f3ff', borderRadius: '12px', border: '1px solid #ddd6fe' }}>
+            <input 
+              type="checkbox" 
+              name="isSoldier" 
+              id="isSoldier_emp"
+              checked={formData.isSoldier || false} 
+              onChange={handleChange}
+              style={{ width: '1.2rem', height: '1.2rem', accentColor: '#7c3aed' }}
+            />
+            <label htmlFor="isSoldier_emp" style={{ fontSize: '0.88rem', fontWeight: 800, color: '#5b21b6', cursor: 'pointer' }}>
+              חייל/ת משוחרר/ת (ב-3 השנים האחרונות)
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', padding: '0.85rem', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fecaca' }}>
+            <input 
+              type="checkbox" 
+              name="isExempt" 
+              id="isExempt_emp"
+              checked={formData.isExempt || false} 
+              onChange={handleChange}
+              style={{ width: '1.2rem', height: '1.2rem', accentColor: '#dc2626' }}
+            />
+            <label htmlFor="isExempt_emp" style={{ fontSize: '0.88rem', fontWeight: 800, color: '#991b1b', cursor: 'pointer' }}>
+              פטור ממס (נכה 100% / עיוור)
+            </label>
+          </div>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
+              נקודות זכות נוספות (עבור ילדים, חד הוריות, תואר אקדמי וכו')
+            </label>
+            <input 
+              type="number" 
+              step="0.25"
+              name="extraTaxPoints" 
+              value={formData.extraTaxPoints || 0} 
+              onChange={handleChange}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+            />
           </div>
         </div>
 

@@ -25,13 +25,18 @@ export default function EmployeeLogin() {
 
   // Helper to complete login and navigate to right dashboard
   const finishLogin = async (userEmail) => {
+    localStorage.setItem('active_workspace', mainTab);
     const cleanEmail = userEmail.toLowerCase().trim();
-    let employee = await getEmployeeByEmail(cleanEmail);
+    const virtualEmail = mainTab === 'independent' ? cleanEmail + '_ind' : cleanEmail;
+    
+    let employee = await getEmployeeByEmail(virtualEmail);
 
     // Auto-Recovery: If Firebase Auth exists but Firestore doc is missing, auto-create independent profile!
     if (!employee && mainTab === 'independent') {
       const recoveredUser = {
-        email: cleanEmail,
+        id: virtualEmail,
+        email: virtualEmail,
+        realEmail: cleanEmail,
         name: name || cleanEmail.split('@')[0],
         role: 'independent',
         baseRate: parseFloat(baseRate) || 40,
@@ -104,9 +109,13 @@ export default function EmployeeLogin() {
         }
       }
 
+      const cleanEmail = email.toLowerCase().trim();
+      const virtualEmail = cleanEmail + '_ind';
       const newIndependent = {
-        email: email.toLowerCase().trim(),
-        name: name.trim() || email.split('@')[0],
+        id: virtualEmail,
+        email: virtualEmail,
+        realEmail: cleanEmail,
+        name: name.trim() || cleanEmail.split('@')[0],
         role: 'independent',
         baseRate: parseFloat(baseRate) || 40,
         active: true,

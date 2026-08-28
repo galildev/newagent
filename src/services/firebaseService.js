@@ -143,8 +143,9 @@ export async function getEmployeesByBusiness(businessId) {
 }
 
 export async function addEmployee(employeeData) {
-  // Use email as the document ID for easy lookup
-  const docRef = doc(db, "employees", employeeData.email);
+  // Use id or email as the document ID for easy lookup
+  const docId = employeeData.id || employeeData.email;
+  const docRef = doc(db, "employees", docId);
   await setDoc(docRef, employeeData);
   return { id: docRef.id, ...employeeData };
 }

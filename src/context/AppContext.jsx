@@ -25,7 +25,10 @@ export function AppProvider({ children }) {
     const unsubscribe = subscribeToAuthChanges(async (user) => {
       if (user && user.email) {
         try {
-          const employeeData = await getEmployeeByEmail(user.email.toLowerCase());
+          const workspace = localStorage.getItem('active_workspace') || 'independent';
+          const virtualEmail = workspace === 'independent' ? user.email.toLowerCase() + '_ind' : user.email.toLowerCase();
+          
+          const employeeData = await getEmployeeByEmail(virtualEmail);
           if (employeeData) {
             setCurrentUser(employeeData);
             setUserRole(employeeData.role || 'employee');

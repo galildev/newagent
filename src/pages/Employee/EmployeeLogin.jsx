@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, UserCheck, Loader2, Crown, Building2, User, DollarSign, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, UserCheck, Loader2, Crown, Building2, User, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getEmployeeByEmail, loginUser, registerUser, addEmployee, addBusiness } from '../../services/firebaseService';
 
@@ -340,7 +340,7 @@ export default function EmployeeLogin() {
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <DollarSign size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontWeight: 600, fontSize: '1.1rem' }}>₪</span>
               <input 
                 type="number" step="0.5"
                 placeholder="שכר לשעה (₪)" 

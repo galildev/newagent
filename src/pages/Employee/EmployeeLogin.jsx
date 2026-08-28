@@ -174,19 +174,19 @@ export default function EmployeeLogin() {
   return (
     <div style={{ 
       minHeight: '100vh', 
-      background: 'radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #080c14 100%)', 
+      background: 'radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #090d16 100%)', 
       display: 'flex', alignItems: 'center', justifyContent: 'center', 
       padding: '1.5rem', fontFamily: "'Rubik', sans-serif" 
     }}>
       
       <div style={{ 
         width: '100%', maxWidth: '440px', 
-        background: 'rgba(15, 23, 42, 0.78)', 
-        backdropFilter: 'blur(24px)', 
+        background: 'rgba(255, 255, 255, 0.96)', 
+        backdropFilter: 'blur(20px)', 
         borderRadius: '32px', 
         padding: '2.25rem 2rem', 
-        boxShadow: '0 30px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-        border: '1px solid rgba(255, 255, 255, 0.12)'
+        boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.5)',
+        border: '1px solid rgba(255, 255, 255, 0.8)'
       }}>
         
         {/* StaffHub Circular Logo & Header */}
@@ -196,38 +196,38 @@ export default function EmployeeLogin() {
               src="/logo.png" 
               alt="StaffHub Logo" 
               style={{ 
-                width: '84px', height: '84px', borderRadius: '50%', 
+                width: '80px', height: '80px', borderRadius: '50%', 
                 display: 'block', 
-                boxShadow: '0 0 30px rgba(255, 255, 255, 0.18), 0 12px 30px rgba(0, 0, 0, 0.6)', 
-                border: '2px solid rgba(255, 255, 255, 0.85)',
+                boxShadow: '0 10px 25px rgba(0,0,0,0.18)', 
+                border: '3px solid #0f172a',
                 background: '#000'
               }} 
             />
           </div>
 
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'white', letterSpacing: '-0.02em', margin: '0 0 0.25rem 0', fontFamily: "'Heebo', sans-serif" }}>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', margin: '0 0 0.25rem 0', fontFamily: "'Heebo', sans-serif" }}>
             StaffHub
           </h1>
-          <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+          <p style={{ fontSize: '0.82rem', color: '#64748b', margin: 0 }}>
             {mainTab === 'independent' ? 'מעקב שכר אישי וחישוב נטו 2026' : 'מערכת ניהול משמרות ושכר לעסקים'}
           </p>
         </div>
 
         {/* MAIN TAB TOGGLE: Independent vs Business */}
-        <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '16px', padding: '0.35rem', marginBottom: '1.25rem', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: '16px', padding: '0.35rem', marginBottom: '1.25rem', border: '1px solid #e2e8f0' }}>
           <button 
             type="button"
             onClick={() => { setMainTab('independent'); setError(''); }}
             style={{ 
               flex: 1, padding: '0.7rem', borderRadius: '12px', border: 'none', 
               fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
-              background: mainTab === 'independent' ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
-              color: 'white',
-              boxShadow: mainTab === 'independent' ? '0 4px 14px rgba(16, 185, 129, 0.35)' : 'none',
+              background: mainTab === 'independent' ? 'white' : 'transparent',
+              color: mainTab === 'independent' ? '#059669' : '#64748b',
+              boxShadow: mainTab === 'independent' ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
               transition: 'all 0.25s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem'
             }}
           >
-            <Sparkles size={15} color="white" /> עובד עצמאי
+            <Sparkles size={15} color={mainTab === 'independent' ? '#059669' : '#94a3b8'} /> עובד עצמאי
           </button>
 
           <button 
@@ -236,25 +236,25 @@ export default function EmployeeLogin() {
             style={{ 
               flex: 1, padding: '0.7rem', borderRadius: '12px', border: 'none', 
               fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
-              background: mainTab === 'business' ? 'linear-gradient(135deg, #3b82f6, #1d4ed8)' : 'transparent',
-              color: 'white',
-              boxShadow: mainTab === 'business' ? '0 4px 14px rgba(59, 130, 246, 0.35)' : 'none',
+              background: mainTab === 'business' ? 'white' : 'transparent',
+              color: mainTab === 'business' ? '#2563eb' : '#64748b',
+              boxShadow: mainTab === 'business' ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
               transition: 'all 0.25s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem'
             }}
           >
-            <Building2 size={15} color="white" /> עובד / מנהל בעסק
+            <Building2 size={15} color={mainTab === 'business' ? '#2563eb' : '#94a3b8'} /> עובד / מנהל בעסק
           </button>
         </div>
 
         {/* SUB MODE TOGGLE: Login vs Register */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1.25rem', marginBottom: '1.25rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1.25rem', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
           <button 
             type="button"
             onClick={() => { setMode('login'); setError(''); }}
             style={{ 
               background: 'none', border: 'none', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
-              color: mode === 'login' ? 'white' : '#64748b',
-              borderBottom: mode === 'login' ? '2px solid #38bdf8' : '2px solid transparent',
+              color: mode === 'login' ? '#0f172a' : '#94a3b8',
+              borderBottom: mode === 'login' ? '2px solid #2563eb' : '2px solid transparent',
               paddingBottom: '0.35rem', transition: 'all 0.2s'
             }}
           >
@@ -265,8 +265,8 @@ export default function EmployeeLogin() {
             onClick={() => { setMode('register'); setError(''); }}
             style={{ 
               background: 'none', border: 'none', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
-              color: mode === 'register' ? 'white' : '#64748b',
-              borderBottom: mode === 'register' ? '2px solid #38bdf8' : '2px solid transparent',
+              color: mode === 'register' ? '#0f172a' : '#94a3b8',
+              borderBottom: mode === 'register' ? '2px solid #2563eb' : '2px solid transparent',
               paddingBottom: '0.35rem', transition: 'all 0.2s'
             }}
           >
@@ -276,7 +276,7 @@ export default function EmployeeLogin() {
 
         {/* ERROR DISPLAY */}
         {error && (
-          <div style={{ padding: '0.75rem 1rem', background: 'rgba(239, 68, 68, 0.15)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '14px', marginBottom: '1rem', fontSize: '0.82rem', fontWeight: 700, lineHeight: 1.4 }}>
+          <div style={{ padding: '0.75rem 1rem', background: '#fef2f2', color: '#ef4444', border: '1px solid #fecdd3', borderRadius: '14px', marginBottom: '1rem', fontSize: '0.82rem', fontWeight: 700, lineHeight: 1.4 }}>
             {error}
           </div>
         )}
@@ -285,32 +285,32 @@ export default function EmployeeLogin() {
         {mainTab === 'independent' && mode === 'login' && (
           <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div style={{ position: 'relative' }}>
-              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
                 placeholder="אימייל להתחברות" 
                 value={email} onChange={e => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="סיסמה" 
                 value={password} onChange={e => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
 
-            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(16, 185, 129, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
               {loading ? <Loader2 className="animate-spin" size={20} /> : 'התחבר לדאשבורד האישי'}
             </button>
 
-            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-              משתמש חדש? <span onClick={() => setMode('register')} style={{ color: '#34d399', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>לחץ כאן להרשמה חינמית בשניות</span>
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              משתמש חדש? <span onClick={() => setMode('register')} style={{ color: '#059669', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>לחץ כאן להרשמה חינמית בשניות</span>
             </p>
           </form>
         )}
@@ -319,52 +319,52 @@ export default function EmployeeLogin() {
         {mainTab === 'independent' && mode === 'register' && (
           <form onSubmit={handleIndependentRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div style={{ position: 'relative' }}>
-              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="text" 
                 placeholder="שם מלא" 
                 value={name} onChange={e => setName(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <DollarSign size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <DollarSign size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="number" step="0.5"
                 placeholder="שכר לשעה (₪)" 
                 value={baseRate} onChange={e => setBaseRate(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
                 placeholder="אימייל להתחברות" 
                 value={email} onChange={e => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="בחר סיסמה (לפחות 6 תווים)" 
                 value={password} onChange={e => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
 
-            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(16, 185, 129, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
               {loading ? <Loader2 className="animate-spin" size={20} /> : 'צור חשבון והתחל לעקוב'}
             </button>
 
-            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-              רשום כבר? <span onClick={() => setMode('login')} style={{ color: '#34d399', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              רשום כבר? <span onClick={() => setMode('login')} style={{ color: '#059669', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
             </p>
           </form>
         )}
@@ -373,32 +373,32 @@ export default function EmployeeLogin() {
         {mainTab === 'business' && mode === 'login' && (
           <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div style={{ position: 'relative' }}>
-              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
                 placeholder="אימייל העובד / המנהל" 
                 value={email} onChange={e => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="סיסמה" 
                 value={password} onChange={e => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
 
-            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(59, 130, 246, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(59, 130, 246, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
               {loading ? <Loader2 className="animate-spin" size={20} /> : 'כניסה למערכת העסקית'}
             </button>
 
-            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-              מנהל עסק חדש? <span onClick={() => setMode('register')} style={{ color: '#60a5fa', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>פתח אזור ניהול חדש</span>
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              מנהל עסק חדש? <span onClick={() => setMode('register')} style={{ color: '#2563eb', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>פתח אזור ניהול חדש</span>
             </p>
           </form>
         )}
@@ -407,52 +407,52 @@ export default function EmployeeLogin() {
         {mainTab === 'business' && mode === 'register' && (
           <form onSubmit={handleManagerRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div style={{ position: 'relative' }}>
-              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="text" 
                 placeholder="שם המנהל" 
                 value={name} onChange={e => setName(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Building2 size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Building2 size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="text" 
                 placeholder="שם החברה / העסק" 
                 value={companyName} onChange={e => setCompanyName(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
                 placeholder="אימייל המנהל" 
                 value={email} onChange={e => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="בחר סיסמה (לפחות 6 תווים)" 
                 value={password} onChange={e => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.12)', background: 'rgba(255, 255, 255, 0.05)', color: 'white', fontSize: '0.92rem', outline: 'none' }}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', background: 'white', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
 
-            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #ef4444, #b91c1c)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(239, 68, 68, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.95rem', marginTop: '0.4rem', borderRadius: '16px', border: 'none', background: 'linear-gradient(135deg, #ef4444, #b91c1c)', color: 'white', fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer', boxShadow: '0 8px 24px rgba(239, 68, 68, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
               {loading ? <Loader2 className="animate-spin" size={20} /> : 'צור חשבון מנהל ועסק חדש'}
             </button>
 
-            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-              מנהל קיים? <span onClick={() => setMode('login')} style={{ color: '#60a5fa', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              מנהל קיים? <span onClick={() => setMode('login')} style={{ color: '#2563eb', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
             </p>
           </form>
         )}

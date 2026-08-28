@@ -174,19 +174,18 @@ export default function EmployeeLogin() {
   return (
     <div style={{ 
       minHeight: '100vh', 
-      background: 'radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #090d16 100%)', 
+      background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%)', 
       display: 'flex', alignItems: 'center', justifyContent: 'center', 
       padding: '1.5rem', fontFamily: "'Rubik', sans-serif" 
     }}>
       
       <div style={{ 
         width: '100%', maxWidth: '440px', 
-        background: 'rgba(255, 255, 255, 0.96)', 
-        backdropFilter: 'blur(20px)', 
+        background: 'white', 
         borderRadius: '32px', 
         padding: '2.25rem 2rem', 
-        boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.5)',
-        border: '1px solid rgba(255, 255, 255, 0.8)'
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05)',
+        border: '1px solid #e2e8f0'
       }}>
         
         {/* StaffHub Circular Logo & Header */}

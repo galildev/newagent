@@ -1,89 +1,86 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, UserCheck, Loader2, Crown, Building2, User, DollarSign } from 'lucide-react';
+import { Mail, Lock, UserCheck, Loader2, Crown, Building2, User, DollarSign, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { getEmployeeByEmail, loginUser, registerUser, seedInitialEmployees, addEmployee, addBusiness } from '../../services/firebaseService';
+import { getEmployeeByEmail, loginUser, registerUser, addEmployee, addBusiness } from '../../services/firebaseService';
 
 export default function EmployeeLogin() {
+  // Main Tab: 'independent' (Default) or 'business'
+  const [mainTab, setMainTab] = useState('independent');
+  // Sub Mode: 'login' or 'register'
+  const [mode, setMode] = useState('login');
+
+  // Form Fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [ceoName, setCeoName] = useState('');
-  const [ceoCompany, setCeoCompany] = useState('');
-  const [empName, setEmpName] = useState('');
-  const [baseRate, setBaseRate] = useState('');
-  const [step, setStep] = useState('select_type'); // select_type, check_email, login, register_manager, register_independent
-  const [loginType, setLoginType] = useState(''); // 'manager' or 'employee'
+  const [name, setName] = useState('');
+  const [baseRate, setBaseRate] = useState('40');
+  const [companyName, setCompanyName] = useState('');
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const navigate = useNavigate();
   const { updateSettings } = useAppContext();
 
-  const handleCheckEmail = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    
-    try {
-      // Seed for testing purposes
-      await seedInitialEmployees();
-      
-      const employee = await getEmployeeByEmail(email.toLowerCase());
-      if (employee) {
-        setStep('login');
-      } else {
-        if (loginType === 'manager') {
-          setStep('register_manager');
-        } else {
-          setError('כתובת האימייל לא קיימת במערכת. פנה למנהל שלך כדי שיוסיף אותך.');
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      setError('שגיאת תקשורת מול השרת.');
+  // Helper to complete login and navigate to right dashboard
+  const finishLogin = async (userEmail) => {
+    const cleanEmail = userEmail.toLowerCase().trim();
+    let employee = await getEmployeeByEmail(cleanEmail);
+
+    // Auto-Recovery: If Firebase Auth exists but Firestore doc is missing, auto-create independent profile!
+    if (!employee && mainTab === 'independent') {
+      const recoveredUser = {
+        email: cleanEmail,
+        name: name || cleanEmail.split('@')[0],
+        role: 'independent',
+        baseRate: parseFloat(baseRate) || 40,
+        active: true,
+        employmentType: 'hourly',
+        businessId: 'independent'
+      };
+      await addEmployee(recoveredUser);
+      employee = recoveredUser;
     }
-    setLoading(false);
+
+    if (employee) {
+      updateSettings({ name: employee.name, baseRate: employee.baseRate, email: employee.email });
+      const role = employee.role || 'employee';
+
+      if (role === 'ceo') {
+        navigate('/super-admin');
+      } else if (role === 'manager' || cleanEmail === 'admin@example.com') {
+        navigate('/manager');
+      } else {
+        navigate('/');
+      }
+    } else {
+      setError('משתמש זה לא קיים בבסיס הנתונים. אם אתה עובד בעסק, פנה למנהל שלך.');
+    }
   };
 
-  const handleLogin = async (e) => {
+  // Submit Login
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-    
+
     try {
-      await loginUser(email, password);
-      await completeLoginFlow();
+      await loginUser(email.trim(), password);
+      await finishLogin(email.trim());
     } catch (err) {
       console.error(err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('סיסמה שגויה או שטרם נרשמת. אם זו כניסה ראשונה, לחץ על "יצירת סיסמה ראשונית".');
+        setError('סיסמה שגויה או שטרם נרשמת. נסה להחליף ללשונית "הרשמה חדשה".');
       } else {
-        setError(err.message);
+        setError(err.message || 'שגיאה בהתחברות');
       }
     }
     setLoading(false);
   };
 
-  const handleRegister = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      await registerUser(email, password);
-      await completeLoginFlow();
-    } catch (err) {
-      console.error(err);
-      if (err.code === 'auth/email-already-in-use') {
-        setError('משתמש זה כבר רשום במערכת. נסה להתחבר במקום.');
-      } else if (err.code === 'auth/weak-password') {
-        setError('הסיסמה חלשה מדי. אנא בחר סיסמה של לפחות 6 תווים.');
-      } else {
-        setError(err.message);
-      }
-    }
-    setLoading(false);
-  };
-
-  const handleRegisterManager = async (e) => {
+  // Submit Independent Registration
+  const handleIndependentRegisterSubmit = async (e) => {
     e.preventDefault();
     if (password.length < 6) {
       setError('הסיסמה חייבת להכיל לפחות 6 תווים.');
@@ -91,76 +88,27 @@ export default function EmployeeLogin() {
     }
     setError('');
     setLoading(true);
-    try {
-      // 1. Create auth user
-      try {
-        await registerUser(email, password);
-      } catch (err) {
-        if (err.code === 'auth/email-already-in-use') {
-          try {
-            await loginUser(email, password);
-          } catch (loginErr) {
-            throw { code: 'auth/email-already-in-use', message: 'אימייל זה כבר רשום במערכת. אם החשבון נמחק בעבר, עליך להזין את הסיסמה הישנה שלך כדי לשחזר אותו, או להשתמש באימייל אחר.' };
-          }
-        } else {
-          throw err;
-        }
-      }
-      
-      // 2. Create the Business for this manager
-      const newBusiness = await addBusiness({
-        name: ceoCompany,
-        ceoEmail: 'uriaebay@gmail.com' // Link to main CEO automatically
-      });
-      
-      // 3. Add Manager to database linked to the new business
-      const newManager = {
-        email: email.toLowerCase(),
-        name: ceoName,
-        companyName: ceoCompany,
-        role: 'manager',
-        baseRate: 0,
-        active: true,
-        employmentType: 'global_full',
-        businessId: newBusiness.id
-      };
-      await addEmployee(newManager);
-      
-      // 4. Complete login
-      await completeLoginFlow();
-    } catch (err) {
-      console.error(err);
-      setError(err.message || 'שגיאה בהרשמה');
-    }
-    setLoading(false);
-  };
 
-  const handleRegisterIndependent = async (e) => {
-    e.preventDefault();
-    if (password.length < 6) {
-      setError('הסיסמה חייבת להכיל לפחות 6 תווים.');
-      return;
-    }
-    setError('');
-    setLoading(true);
     try {
       try {
-        await registerUser(email, password);
+        await registerUser(email.trim(), password);
       } catch (err) {
         if (err.code === 'auth/email-already-in-use') {
+          // Auto-recovery: If email already exists, attempt login & profile link!
           try {
-            await loginUser(email, password);
+            await loginUser(email.trim(), password);
           } catch (loginErr) {
-            throw { code: 'auth/email-already-in-use', message: 'אימייל זה כבר רשום במערכת. אם החשבון נמחק בעבר, עליך להזין את הסיסמה הישנה שלך כדי לשחזר אותו, או להשתמש באימייל אחר.' };
+            throw new Error('אימייל זה כבר רשום במערכת. אנא עשה התחברות עם הסיסמה שלך.');
           }
         } else {
           throw err;
         }
       }
-      
+
+      // Add or update Independent Employee in Firestore
       const newIndependent = {
-        email: email.toLowerCase(),
-        name: empName,
+        email: email.toLowerCase().trim(),
+        name: name.trim() || email.split('@')[0],
         role: 'independent',
         baseRate: parseFloat(baseRate) || 40,
         active: true,
@@ -168,8 +116,7 @@ export default function EmployeeLogin() {
         businessId: 'independent'
       };
       await addEmployee(newIndependent);
-      
-      await completeLoginFlow();
+      await finishLogin(email.trim());
     } catch (err) {
       console.error(err);
       setError(err.message || 'שגיאה בהרשמה');
@@ -177,333 +124,338 @@ export default function EmployeeLogin() {
     setLoading(false);
   };
 
-  const completeLoginFlow = async () => {
-    // Fetch employee data from Firestore to set AppContext
-    const employee = await getEmployeeByEmail(email.toLowerCase());
-    if (employee) {
-      updateSettings({ name: employee.name, baseRate: employee.baseRate, email: employee.email });
-      
-      const role = employee.role || 'עובד';
-      
-      // Clear old legacy auths
-      localStorage.removeItem('employee_auth');
-      localStorage.removeItem('manager_auth');
-      localStorage.removeItem('super_admin_auth');
-
-      if (role === 'ceo') {
-        navigate('/super-admin');
-      } else if (role === 'manager' || email.toLowerCase() === 'admin@example.com') {
-        navigate('/manager');
-      } else {
-        navigate('/');
-      }
+  // Submit Business Manager Registration
+  const handleManagerRegisterSubmit = async (e) => {
+    e.preventDefault();
+    if (password.length < 6) {
+      setError('הסיסמה חייבת להכיל לפחות 6 תווים.');
+      return;
     }
+    setError('');
+    setLoading(true);
+
+    try {
+      try {
+        await registerUser(email.trim(), password);
+      } catch (err) {
+        if (err.code === 'auth/email-already-in-use') {
+          try {
+            await loginUser(email.trim(), password);
+          } catch (loginErr) {
+            throw new Error('אימייל זה כבר רשום במערכת. אנא התחבר במקום.');
+          }
+        } else {
+          throw err;
+        }
+      }
+
+      // Create new business
+      const newBusiness = await addBusiness({
+        name: companyName || 'עסק חדש',
+        ceoEmail: 'uriaebay@gmail.com'
+      });
+
+      // Add Manager profile
+      const newManager = {
+        email: email.toLowerCase().trim(),
+        name: name.trim() || 'מנהל',
+        companyName: companyName,
+        role: 'manager',
+        baseRate: 0,
+        active: true,
+        employmentType: 'global_full',
+        businessId: newBusiness.id
+      };
+      await addEmployee(newManager);
+      await finishLogin(email.trim());
+    } catch (err) {
+      console.error(err);
+      setError(err.message || 'שגיאה בהרשמת מנהל');
+    }
+    setLoading(false);
   };
 
   return (
-    <div className="app-container flex justify-center items-center" style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
-      <div className="glass-panel" style={{ padding: '3rem', maxWidth: '400px', width: '100%', textAlign: 'center', position: 'relative' }}>
-
-        <div style={{ width: 64, height: 64, background: 'var(--accent-primary)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', boxShadow: '0 8px 24px rgba(59, 130, 246, 0.3)' }}>
-          <UserCheck color="white" size={32} />
-        </div>
+    <div style={{ 
+      minHeight: '100vh', 
+      background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)', 
+      display: 'flex', alignItems: 'center', justifyContent: 'center', 
+      padding: '1.5rem', fontFamily: "'Rubik', sans-serif" 
+    }}>
+      
+      <div style={{ 
+        width: '100%', maxWidth: '440px', 
+        background: 'rgba(255, 255, 255, 0.96)', 
+        backdropFilter: 'blur(16px)', 
+        borderRadius: '28px', 
+        padding: '2rem 1.75rem', 
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+        border: '1px solid rgba(255, 255, 255, 0.4)'
+      }}>
         
-        <h1 className="text-2xl font-bold mb-2">
-          {step === 'select_type' ? 'ברוכים הבאים' : 
-           step === 'register_manager' ? 'פתיחת אזור ניהול עצמאי' : 
-           step === 'register_independent' ? 'מעקב שכר אישי (חינמי)' :
-           loginType === 'manager' ? 'כניסת מנהל' : 'כניסת עובד'}
-        </h1>
-        <p className="text-secondary text-sm mb-8">
-          {step === 'select_type' && 'בחר את סוג המשתמש שלך'}
-          {step === 'check_email' && 'הזן את כתובת האימייל שלך כדי להתחבר'}
-          {step === 'login' && 'הזן סיסמה כדי להתחבר לאזור האישי'}
-          {step === 'register_manager' && 'מלא את פרטיך כדי לפתוח אזור ניהול משלך'}
-          {step === 'register_independent' && 'מלא את פרטיך כדי להתחיל לעקוב אחר השכר שלך'}
-        </p>
+        {/* Header Icon */}
+        <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+          <div style={{ 
+            width: 56, height: 56, 
+            background: mainTab === 'independent' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #3b82f6, #1d4ed8)', 
+            borderRadius: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+            margin: '0 auto 0.75rem', boxShadow: '0 8px 20px rgba(0,0,0,0.15)',
+            transition: 'all 0.3s ease'
+          }}>
+            {mainTab === 'independent' ? <DollarSign color="white" size={28} /> : <Building2 color="white" size={28} />}
+          </div>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+            {mainTab === 'independent' ? 'מעקב שכר אישי (עצמאי)' : 'מערכת שכר ואילוצים לעסקים'}
+          </h1>
+          <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
+            {mainTab === 'independent' ? 'חינם לחלוטין • ללא תלות במעסיק • חישוב 2026' : 'כניסה לעובדים ומנהלים הרשומים בעסק'}
+          </p>
+        </div>
 
+        {/* MAIN TAB TOGGLE: Independent vs Business */}
+        <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: '16px', padding: '0.3rem', marginBottom: '1.25rem', border: '1px solid #e2e8f0' }}>
+          <button 
+            type="button"
+            onClick={() => { setMainTab('independent'); setError(''); }}
+            style={{ 
+              flex: 1, padding: '0.65rem', borderRadius: '12px', border: 'none', 
+              fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
+              background: mainTab === 'independent' ? 'white' : 'transparent',
+              color: mainTab === 'independent' ? '#059669' : '#64748b',
+              boxShadow: mainTab === 'independent' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+              transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem'
+            }}
+          >
+            <Sparkles size={15} color={mainTab === 'independent' ? '#059669' : '#94a3b8'} /> עובד עצמאי
+          </button>
+
+          <button 
+            type="button"
+            onClick={() => { setMainTab('business'); setError(''); }}
+            style={{ 
+              flex: 1, padding: '0.65rem', borderRadius: '12px', border: 'none', 
+              fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
+              background: mainTab === 'business' ? 'white' : 'transparent',
+              color: mainTab === 'business' ? '#2563eb' : '#64748b',
+              boxShadow: mainTab === 'business' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+              transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem'
+            }}
+          >
+            <Building2 size={15} color={mainTab === 'business' ? '#2563eb' : '#94a3b8'} /> עובד / מנהל בעסק
+          </button>
+        </div>
+
+        {/* SUB MODE TOGGLE: Login vs Register */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+          <button 
+            type="button"
+            onClick={() => { setMode('login'); setError(''); }}
+            style={{ 
+              background: 'none', border: 'none', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
+              color: mode === 'login' ? '#0f172a' : '#94a3b8',
+              borderBottom: mode === 'login' ? '2px solid #2563eb' : '2px solid transparent',
+              paddingBottom: '0.3rem'
+            }}
+          >
+            התחברות לחשבון
+          </button>
+          <button 
+            type="button"
+            onClick={() => { setMode('register'); setError(''); }}
+            style={{ 
+              background: 'none', border: 'none', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
+              color: mode === 'register' ? '#0f172a' : '#94a3b8',
+              borderBottom: mode === 'register' ? '2px solid #2563eb' : '2px solid transparent',
+              paddingBottom: '0.3rem'
+            }}
+          >
+            {mainTab === 'independent' ? 'הרשמה חינמית חדשה' : 'הרשמת מנהל חדש'}
+          </button>
+        </div>
+
+        {/* ERROR DISPLAY */}
         {error && (
-          <div style={{ padding: '0.75rem', background: '#fee2e2', color: '#ef4444', borderRadius: 'var(--radius-md)', marginBottom: '1rem', fontSize: '0.85rem' }}>
+          <div style={{ padding: '0.75rem 1rem', background: '#fef2f2', color: '#ef4444', border: '1px solid #fecdd3', borderRadius: '12px', marginBottom: '1rem', fontSize: '0.82rem', fontWeight: 700, lineHeight: 1.4 }}>
             {error}
           </div>
         )}
 
-        {step === 'select_type' && (
-          <div className="flex flex-col gap-4 w-full">
-            <button 
-              onClick={() => { setLoginType('manager'); setStep('check_email'); }}
-              style={{ padding: '1.5rem', borderRadius: '16px', background: 'white', border: '2px solid #3b82f6', color: '#1e293b', fontWeight: 'bold', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(59, 130, 246, 0.1)' }}
-            >
-              <Crown className="text-blue-600" size={24} /> כניסת מנהל
-            </button>
-            <button 
-              onClick={() => { setLoginType('employee'); setStep('check_email'); }}
-              style={{ padding: '1.5rem', borderRadius: '16px', background: 'white', border: '2px solid #cbd5e1', color: '#475569', fontWeight: 'bold', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', transition: 'all 0.2s' }}
-            >
-              <User className="text-gray-500" size={24} /> כניסת עובד
-            </button>
-            <button 
-              onClick={() => setStep('register_independent')}
-              style={{ padding: '1rem', borderRadius: '16px', background: '#f8fafc', border: '1px dashed #cbd5e1', color: '#3b82f6', fontWeight: 'bold', fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s', marginTop: '0.5rem' }}
-            >
-              <DollarSign size={18} /> רוצה רק לעקוב אחרי השכר שלך? הרשמה חינמית
-            </button>
-          </div>
-        )}
-
-        {step === 'check_email' && (
-          <form onSubmit={handleCheckEmail} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {/* ─── FORM 1: INDEPENDENT LOGIN ─── */}
+        {mainTab === 'independent' && mode === 'login' && (
+          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div style={{ position: 'relative' }}>
-              <Mail size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
-                placeholder="אימייל (לדוגמה: dani@example.com)" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                placeholder="אימייל להתחברות" 
+                value={email} onChange={e => setEmail(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full mt-4 flex justify-center items-center gap-2" style={{ padding: '1rem', fontSize: '1.1rem' }}>
-              {loading ? <Loader2 className="animate-spin" /> : 'המשך'}
-            </button>
-            {loginType === 'manager' && (
-              <div className="mt-6 pt-4 border-t border-gray-100">
-                <button 
-                  type="button" 
-                  onClick={() => setStep('register_manager')} 
-                  style={{ 
-                    width: '100%', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    gap: '0.5rem', 
-                    background: 'linear-gradient(to right, #fff1f2, #ffe4e6)', 
-                    border: '1px solid #fecdd3', 
-                    borderRadius: '12px', 
-                    padding: '0.75rem', 
-                    color: '#e11d48', 
-                    fontWeight: 700, 
-                    fontSize: '0.9rem', 
-                    cursor: 'pointer', 
-                    outline: 'none', 
-                    transition: 'all 0.2s', 
-                    boxShadow: '0 2px 4px rgba(225, 29, 72, 0.05)' 
-                  }}
-                >
-                  <Crown size={16} /> מנהל חדש? פתח אזור ניהול עצמאי
-                </button>
-              </div>
-            )}
-            
-            <button 
-              type="button" 
-              onClick={() => setStep('select_type')} 
-              style={{
-                width: '100%', background: 'transparent', border: 'none', color: '#64748b', padding: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', outline: 'none', marginTop: '0.5rem'
-              }}
-            >
-              חזרה לבחירת סוג התחברות
-            </button>
-          </form>
-        )}
-
-        {step === 'login' && (
-          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ position: 'relative' }}>
-              <Lock size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="סיסמה" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                value={password} onChange={e => setPassword(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
-            
-            <button type="submit" disabled={loading} className="btn-primary w-full mt-4 flex justify-center items-center gap-2" style={{ padding: '1rem', fontSize: '1.1rem' }}>
-              {loading ? <Loader2 className="animate-spin" /> : 'התחבר'}
+
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.9rem', marginTop: '0.4rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              {loading ? <Loader2 className="animate-spin" size={20} /> : 'התחבר לדאשבורד האישי'}
             </button>
-            
-            <div className="mt-4 border-t pt-4 border-gray-100">
-              <p className="text-xs text-secondary mb-2">כניסה ראשונה למערכת?</p>
-              <button 
-                type="button" 
-                onClick={handleRegister} 
-                disabled={loading || password.length < 6}
-                style={{
-                  width: '100%',
-                  background: 'transparent',
-                  border: '1px solid #3b82f6',
-                  color: '#3b82f6',
-                  borderRadius: '12px',
-                  padding: '0.75rem',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  cursor: (loading || password.length < 6) ? 'not-allowed' : 'pointer',
-                  opacity: (loading || password.length < 6) ? 0.5 : 1,
-                  outline: 'none',
-                  transition: 'all 0.2s'
-                }}
-                onMouseOver={(e) => { if(!loading && password.length >= 6) e.currentTarget.style.background = '#eff6ff'; }}
-                onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
-              >
-                יצירת סיסמה ראשונית והרשמה
-              </button>
-            </div>
+
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              משתמש חדש? <span onClick={() => setMode('register')} style={{ color: '#059669', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>לחץ כאן להרשמה חינמית בשניות</span>
+            </p>
           </form>
         )}
 
-        {step === 'register_manager' && (
-          <form onSubmit={handleRegisterManager} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {/* ─── FORM 2: INDEPENDENT REGISTER ─── */}
+        {mainTab === 'independent' && mode === 'register' && (
+          <form onSubmit={handleIndependentRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div style={{ position: 'relative' }}>
-              <User size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input 
-                type="text" 
-                placeholder="שם מלא (מנהל)" 
-                value={ceoName}
-                onChange={(e) => setCeoName(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
-                required
-              />
-            </div>
-            <div style={{ position: 'relative' }}>
-              <Building2 size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input 
-                type="text" 
-                placeholder="שם החנות / העסק" 
-                value={ceoCompany}
-                onChange={(e) => setCeoCompany(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
-                required
-              />
-            </div>
-            <div style={{ position: 'relative' }}>
-              <Mail size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input 
-                type="email" 
-                placeholder="אימייל להתחברות" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
-                required
-              />
-            </div>
-            <div style={{ position: 'relative' }}>
-              <Lock size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input 
-                type="password" 
-                placeholder="בחר סיסמה (לפחות 6 תווים)" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
-                required
-              />
-            </div>
-            
-            <button type="submit" disabled={loading || password.length < 6} className="btn-primary w-full mt-2 flex justify-center items-center gap-2 bg-red-600 hover:bg-red-700 border-none" style={{ padding: '1rem', fontSize: '1.1rem' }}>
-              {loading ? <Loader2 className="animate-spin" /> : 'צור חשבון מנהל'}
-            </button>
-            
-            <button 
-              type="button" 
-              onClick={() => setStep('check_email')} 
-              style={{
-                width: '100%',
-                background: 'transparent',
-                border: 'none',
-                color: '#64748b',
-                padding: '0.75rem',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                outline: 'none',
-                transition: 'all 0.2s',
-                marginTop: '0.5rem'
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.color = '#334155'; }}
-              onMouseOut={(e) => { e.currentTarget.style.color = '#64748b'; }}
-            >
-              חזרה להתחברות
-            </button>
-          </form>
-        )}
-
-        {step === 'register_independent' && (
-          <form onSubmit={handleRegisterIndependent} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ position: 'relative' }}>
-              <User size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="text" 
                 placeholder="שם מלא" 
-                value={empName}
-                onChange={(e) => setEmpName(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                value={name} onChange={e => setName(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <DollarSign size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <DollarSign size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
-                type="number" 
+                type="number" step="0.5"
                 placeholder="שכר לשעה (₪)" 
-                value={baseRate}
-                onChange={(e) => setBaseRate(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                value={baseRate} onChange={e => setBaseRate(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Mail size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="email" 
                 placeholder="אימייל להתחברות" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                value={email} onChange={e => setEmail(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
             <div style={{ position: 'relative' }}>
-              <Lock size={20} className="text-secondary" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input 
                 type="password" 
                 placeholder="בחר סיסמה (לפחות 6 תווים)" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ width: '100%', padding: '1rem 3rem 1rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)', outline: 'none', background: 'white' }}
+                value={password} onChange={e => setPassword(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
                 required
               />
             </div>
-            
-            <button type="submit" disabled={loading || password.length < 6} className="btn-primary w-full mt-2 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 border-none" style={{ padding: '1rem', fontSize: '1.1rem' }}>
-              {loading ? <Loader2 className="animate-spin" /> : 'צור משתמש והתחל במעקב'}
+
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.9rem', marginTop: '0.4rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              {loading ? <Loader2 className="animate-spin" size={20} /> : 'צור חשבון והתחל לעקוב'}
             </button>
-            
-            <button 
-              type="button" 
-              onClick={() => setStep('select_type')} 
-              style={{
-                width: '100%',
-                background: 'transparent',
-                border: 'none',
-                color: '#64748b',
-                padding: '0.75rem',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                outline: 'none',
-                transition: 'all 0.2s',
-                marginTop: '0.5rem'
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.color = '#334155'; }}
-              onMouseOut={(e) => { e.currentTarget.style.color = '#64748b'; }}
-            >
-              חזרה להתחברות
-            </button>
+
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              רשום כבר? <span onClick={() => setMode('login')} style={{ color: '#059669', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
+            </p>
           </form>
         )}
+
+        {/* ─── FORM 3: BUSINESS EMPLOYEE / MANAGER LOGIN ─── */}
+        {mainTab === 'business' && mode === 'login' && (
+          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div style={{ position: 'relative' }}>
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="email" 
+                placeholder="אימייל העובד / המנהל" 
+                value={email} onChange={e => setEmail(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="password" 
+                placeholder="סיסמה" 
+                value={password} onChange={e => setPassword(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.9rem', marginTop: '0.4rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: 'white', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              {loading ? <Loader2 className="animate-spin" size={20} /> : 'כניסה למערכת העסקית'}
+            </button>
+
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              מנהל עסק חדש? <span onClick={() => setMode('register')} style={{ color: '#2563eb', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>פתח אזור ניהול חדש</span>
+            </p>
+          </form>
+        )}
+
+        {/* ─── FORM 4: BUSINESS MANAGER REGISTER ─── */}
+        {mainTab === 'business' && mode === 'register' && (
+          <form onSubmit={handleManagerRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div style={{ position: 'relative' }}>
+              <User size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="text" 
+                placeholder="שם המנהל" 
+                value={name} onChange={e => setName(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Building2 size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="text" 
+                placeholder="שם החברה / העסק" 
+                value={companyName} onChange={e => setCompanyName(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Mail size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="email" 
+                placeholder="אימייל המנהל" 
+                value={email} onChange={e => setEmail(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Lock size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input 
+                type="password" 
+                placeholder="בחר סיסמה (לפחות 6 תווים)" 
+                value={password} onChange={e => setPassword(e.target.value)}
+                style={{ width: '100%', padding: '0.85rem 2.75rem 0.85rem 1rem', borderRadius: '14px', border: '1px solid #cbd5e1', fontSize: '0.92rem', outline: 'none' }}
+                required
+              />
+            </div>
+
+            <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.9rem', marginTop: '0.4rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #ef4444, #b91c1c)', color: 'white', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              {loading ? <Loader2 className="animate-spin" size={20} /> : 'צור חשבון מנהל ועסק חדש'}
+            </button>
+
+            <p style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+              מנהל קיים? <span onClick={() => setMode('login')} style={{ color: '#2563eb', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>התחבר לחשבונך</span>
+            </p>
+          </form>
+        )}
+
       </div>
     </div>
   );

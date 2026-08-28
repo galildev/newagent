@@ -73,12 +73,15 @@ export default function IndependentShifts() {
     setParsedPreview(result);
   };
 
-  const handleBatchImportSubmit = (e) => {
+  const handleBatchImportSubmit = async (e) => {
     e.preventDefault();
     if (parsedPreview.length === 0) return;
-    parsedPreview.forEach(item => {
-      addShift(item.start.toISOString(), item.end.toISOString());
-    });
+    
+    // Process sequentially to avoid hammering Firebase
+    for (const item of parsedPreview) {
+      await addShift(item.startISO, item.endISO);
+    }
+    
     setImportText('');
     setParsedPreview([]);
     setShowImportModal(false);

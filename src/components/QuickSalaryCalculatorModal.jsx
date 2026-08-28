@@ -4,23 +4,32 @@ import { Calculator, X, DollarSign, Award, ShieldCheck, CheckCircle2 } from 'luc
 
 export default function QuickSalaryCalculatorModal({ isOpen, onClose }) {
   const [grossInput, setGrossInput] = useState(10000);
-  const [creditPoints, setCreditPoints] = useState(2.25);
-  const [isPeripheral, setIsPeripheral] = useState(false);
+  const [gender, setGender] = useState('male');
+  const [city, setCity] = useState('');
+  const [isSoldier, setIsSoldier] = useState(false);
+  const [isExempt, setIsExempt] = useState(false);
+  const [extraTaxPoints, setExtraTaxPoints] = useState(0);
 
   if (!isOpen) return null;
 
-  const result = calculateNetSalary(parseFloat(grossInput) || 0, parseFloat(creditPoints) || 2.25, {
-    isPeripheralResident: isPeripheral
-  });
+  const employeeContext = {
+    gender,
+    city,
+    isSoldier,
+    isExempt,
+    extraTaxPoints: parseFloat(extraTaxPoints) || 0
+  };
+
+  const result = calculateNetSalary(parseFloat(grossInput) || 0, employeeContext);
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={onClose}>
-      <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '420px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+      <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '420px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
         
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Calculator size={22} color="#2563eb" /> מחשבון שכר מהיר (ברוטו ⇆ נטו)
+            <Calculator size={22} color="#2563eb" /> מחשבון שכר מהיר
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
         </div>
@@ -36,23 +45,56 @@ export default function QuickSalaryCalculatorModal({ isOpen, onClose }) {
             />
           </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>מגדר</label>
+              <select 
+                value={gender} onChange={e => setGender(e.target.value)}
+                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', background: 'white', outline: 'none' }}
+              >
+                <option value="male">זכר</option>
+                <option value="female">נקבה</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>תוספת נק' זיכוי</label>
+              <input 
+                type="number" step="0.25" 
+                value={extraTaxPoints} onChange={e => setExtraTaxPoints(e.target.value)}
+                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+              />
+            </div>
+          </div>
+
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>נקודות זיכוי במס</label>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>יישוב מגורים (להנחת מס פריפריה)</label>
             <input 
-              type="number" step="0.25" 
-              value={creditPoints} onChange={e => setCreditPoints(e.target.value)}
+              type="text" 
+              value={city} onChange={e => setCity(e.target.value)}
+              placeholder="לדוגמה: עכו, שדרות, אילת..."
               style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
             />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: '#f5f3ff', padding: '0.75rem', borderRadius: '12px', border: '1px solid #ddd6fe' }}>
             <input 
-              type="checkbox" id="calcPeripheral" 
-              checked={isPeripheral} onChange={e => setIsPeripheral(e.target.checked)}
+              type="checkbox" id="calcSoldier" 
+              checked={isSoldier} onChange={e => setIsSoldier(e.target.checked)}
               style={{ width: '1.1rem', height: '1.1rem', accentColor: '#7c3aed' }}
             />
-            <label htmlFor="calcPeripheral" style={{ fontSize: '0.85rem', fontWeight: 800, color: '#5b21b6', cursor: 'pointer' }}>
-              תושב יישוב מוטב 🏔️ (פטור ממס הכנסה)
+            <label htmlFor="calcSoldier" style={{ fontSize: '0.85rem', fontWeight: 800, color: '#5b21b6', cursor: 'pointer' }}>
+              חייל/ת משוחרר/ת
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: '#fef2f2', padding: '0.75rem', borderRadius: '12px', border: '1px solid #fecaca' }}>
+            <input 
+              type="checkbox" id="calcExempt" 
+              checked={isExempt} onChange={e => setIsExempt(e.target.checked)}
+              style={{ width: '1.1rem', height: '1.1rem', accentColor: '#dc2626' }}
+            />
+            <label htmlFor="calcExempt" style={{ fontSize: '0.85rem', fontWeight: 800, color: '#991b1b', cursor: 'pointer' }}>
+              פטור ממס (נכה 100%)
             </label>
           </div>
         </div>

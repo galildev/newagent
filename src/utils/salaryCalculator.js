@@ -73,7 +73,11 @@ export function calculateShift(startTime, endTime, baseRate, receivesTravel, bre
     totalPay: 0
   };
 
-  const shabbat = isShabbat(start) || isShabbat(end);
+  // Calculate if it's a Shabbat shift using the Midpoint heuristic:
+  // If the majority of the shift (midpoint) falls on Shabbat, we count it as a Shabbat shift.
+  // This correctly categorizes Friday mornings as normal, and Motzei Shabbat as normal.
+  const midTime = new Date(start.getTime() + (end.getTime() - start.getTime()) / 2);
+  const shabbat = isShabbat(midTime);
   const nightShift = isNightShift(start, end);
   
   // Standard hours threshold (7 for night shift, custom limit e.g. 9 for 5-day week or 8 for 6-day week)

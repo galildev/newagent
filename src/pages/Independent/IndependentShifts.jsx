@@ -194,7 +194,9 @@ export default function IndependentShifts() {
                       <Calendar size={20} />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>{format(new Date(shift.start), 'dd/MM/yyyy')}</div>
+                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>
+                        {['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'][new Date(shift.start).getDay()]}, {format(new Date(shift.start), 'dd/MM/yyyy')}
+                      </div>
                       <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.1rem' }}>
                         <Clock size={12} />
                         {format(new Date(shift.start), 'HH:mm')} – {shift.end ? format(new Date(shift.end), 'HH:mm') : '...'}

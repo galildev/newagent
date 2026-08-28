@@ -208,18 +208,23 @@ export default function IndependentDashboard() {
       
       {/* ─── HEADER ─── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <button 
             onClick={() => setShowDrawer(true)}
             style={{ background: '#f1f5f9', border: 'none', borderRadius: '12px', padding: '0.6rem', cursor: 'pointer', color: '#1e293b', display: 'flex', alignItems: 'center' }}
           >
             <Menu size={22} />
           </button>
+          <img 
+            src="/logo.png" 
+            alt="StaffHub" 
+            style={{ width: '36px', height: '36px', borderRadius: '50%', border: '1.5 solid #000', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }} 
+          />
           <div>
-            <h1 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              היי {userName} 👋
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              StaffHub
             </h1>
-            <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.1rem 0 0 0' }}>מעקב שכר אישי (עצמאי)</p>
+            <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.1rem 0 0 0' }}>שלום {userName} 👋</p>
           </div>
         </div>
 

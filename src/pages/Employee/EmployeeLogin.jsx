@@ -193,22 +193,23 @@ export default function EmployeeLogin() {
         border: '1px solid rgba(255, 255, 255, 0.4)'
       }}>
         
-        {/* Header Icon */}
+        {/* StaffHub Circular Logo & Header */}
         <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-          <div style={{ 
-            width: 56, height: 56, 
-            background: mainTab === 'independent' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #3b82f6, #1d4ed8)', 
-            borderRadius: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-            margin: '0 auto 0.75rem', boxShadow: '0 8px 20px rgba(0,0,0,0.15)',
-            transition: 'all 0.3s ease'
-          }}>
-            {mainTab === 'independent' ? <DollarSign color="white" size={28} /> : <Building2 color="white" size={28} />}
+          <img 
+            src="/logo.png" 
+            alt="StaffHub Logo" 
+            style={{ 
+              width: '72px', height: '72px', borderRadius: '50%', 
+              margin: '0 auto 0.65rem', display: 'block', 
+              boxShadow: '0 8px 24px rgba(0,0,0,0.2)', 
+              border: '2px solid #000' 
+            }} 
+          />
+          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', margin: '0 0 0.2rem 0' }}>
+            StaffHub
           </div>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-            {mainTab === 'independent' ? 'מעקב שכר אישי (עצמאי)' : 'מערכת שכר ואילוצים לעסקים'}
-          </h1>
-          <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
-            {mainTab === 'independent' ? 'חינם לחלוטין • ללא תלות במעסיק • חישוב 2026' : 'כניסה לעובדים ומנהלים הרשומים בעסק'}
+          <p style={{ fontSize: '0.82rem', color: '#64748b', margin: 0 }}>
+            {mainTab === 'independent' ? 'מעקב שכר אישי וחישוב נטו 2026' : 'מערכת ניהול משמרות ושכר לעסקים'}
           </p>
         </div>
 

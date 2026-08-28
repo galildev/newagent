@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, isSameMonth } from 'date-fns';
-import { ChevronRight, ChevronLeft, Calendar, Clock, Edit3, Trash2, Plus, Sparkles, X } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Calendar, Clock, Edit3, Trash2, Plus, Sparkles, X, MessageSquare } from 'lucide-react';
 import { calculateMonthly } from '../../utils/salaryCalculator';
 import IndependentLayout from '../../components/IndependentLayout';
+import { parseTextSchedule } from '../../utils/textScheduleParser';
 
 export default function IndependentShifts() {
   const { shifts, addShift, editShift, deleteShift, settings, currentUser } = useAppContext();
@@ -23,6 +24,11 @@ export default function IndependentShifts() {
   const [editingShiftId, setEditingShiftId] = useState(null);
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
+
+  // WhatsApp Importer Modal
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [parsedPreview, setParsedPreview] = useState([]);
 
   // Calculate monthly stats based on selected month
   useEffect(() => {
@@ -59,6 +65,24 @@ export default function IndependentShifts() {
     if (!newStart || !newEnd) return alert('נא לבחור שעת התחלה ושעת סיום');
     addShift(new Date(newStart).toISOString(), new Date(newEnd).toISOString());
     setShowAddModal(false);
+  };
+
+  const handleTextChange = (text) => {
+    setImportText(text);
+    const result = parseTextSchedule(text);
+    setParsedPreview(result);
+  };
+
+  const handleBatchImportSubmit = (e) => {
+    e.preventDefault();
+    if (parsedPreview.length === 0) return;
+    parsedPreview.forEach(item => {
+      addShift(item.start.toISOString(), item.end.toISOString());
+    });
+    setImportText('');
+    setParsedPreview([]);
+    setShowImportModal(false);
+    alert(`נוספו ${parsedPreview.length} משמרות בהצלחה!`);
   };
 
   const openEditModal = (shift) => {
@@ -128,18 +152,26 @@ export default function IndependentShifts() {
             <Calendar size={18} color="#3b82f6" /> פירוט משמרות
           </h2>
           
-          <button 
-            onClick={() => {
-              const now = new Date();
-              const dateStr = format(now, 'yyyy-MM-dd');
-              setNewStart(`${dateStr}T08:00`);
-              setNewEnd(`${dateStr}T16:00`);
-              setShowAddModal(true);
-            }}
-            style={{ background: '#3b82f6', color: 'white', border: 'none', borderRadius: '10px', padding: '0.5rem 0.85rem', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)' }}
-          >
-            <Plus size={16} /> משמרת ידנית
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button 
+              onClick={() => setShowImportModal(true)}
+              style={{ background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', borderRadius: '10px', padding: '0.5rem 0.6rem', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+            >
+              <MessageSquare size={16} /> מטקסט
+            </button>
+            <button 
+              onClick={() => {
+                const now = new Date();
+                const dateStr = format(now, 'yyyy-MM-dd');
+                setNewStart(`${dateStr}T08:00`);
+                setNewEnd(`${dateStr}T16:00`);
+                setShowAddModal(true);
+              }}
+              style={{ background: '#3b82f6', color: 'white', border: 'none', borderRadius: '10px', padding: '0.5rem 0.85rem', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)' }}
+            >
+              <Plus size={16} /> ידנית
+            </button>
+          </div>
         </div>
 
         {/* Shifts List */}
@@ -233,6 +265,75 @@ export default function IndependentShifts() {
               <div><label style={{ fontSize: '0.8rem', fontWeight: 700 }}>שעת התחלה</label><input type="datetime-local" required value={editStart} onChange={e => setEditStart(e.target.value)} style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1' }}/></div>
               <div><label style={{ fontSize: '0.8rem', fontWeight: 700 }}>שעת סיום</label><input type="datetime-local" required value={editEnd} onChange={e => setEditEnd(e.target.value)} style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1' }}/></div>
               <button type="submit" style={{ padding: '0.8rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, marginTop: '0.5rem' }}>שמור שינויים</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp / Text Importer Modal */}
+      {showImportModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowImportModal(false)}>
+          <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '420px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <MessageSquare size={20} color="#059669" /> יבוא משמרות מוואטסאפ / טקסט
+              </div>
+              <button onClick={() => setShowImportModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
+            </div>
+
+            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.4 }}>
+              הדבק כאן סידור עבודה שקיבלת בוואטסאפ (או כל טקסט אחר), והמערכת תזהה את המשמרות ותוסיף אותן אוטומטית ליומן!
+            </p>
+
+            <form onSubmit={handleBatchImportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <textarea
+                  rows={4}
+                  value={importText}
+                  onChange={e => handleTextChange(e.target.value)}
+                  placeholder="הדבק הודעה כאן...&#10;לדוגמה:&#10;20/08 08:00-16:00&#10;21/08 16:00-00:00&#10;יום ראשון 8-16"
+                  style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.88rem', fontFamily: 'inherit', resize: 'none' }}
+                />
+              </div>
+
+              <button 
+                type="button"
+                onClick={() => {
+                  const sample = `20/08 08:00-16:00\n21/08 16:00-00:00\n22/08 09:00-17:00`;
+                  handleTextChange(sample);
+                }}
+                style={{ background: '#f0fdf4', color: '#047857', border: '1px dashed #6ee7b7', borderRadius: '8px', padding: '0.4rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', alignSelf: 'flex-start' }}
+              >
+                + הכנס דוגמה להודעה
+              </button>
+
+              {parsedPreview.length > 0 && (
+                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '12px', border: '1px solid #e2e8f0', maxHeight: '160px', overflowY: 'auto' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.4rem' }}>
+                    זיהינו {parsedPreview.length} משמרות:
+                  </div>
+                  {parsedPreview.map((item, i) => (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', background: 'white', padding: '0.4rem 0.6rem', borderRadius: '6px', marginBottom: '0.3rem', border: '1px solid #f1f5f9' }}>
+                      <span style={{ fontWeight: 700 }}>{item.dateFormatted}</span>
+                      <span>{item.startFormatted} - {item.endFormatted}</span>
+                      <span style={{ fontWeight: 800, color: '#059669' }}>{item.totalHours} ש'</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
+                <button 
+                  type="submit" 
+                  disabled={parsedPreview.length === 0}
+                  style={{ flex: 1, padding: '0.8rem', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.9rem', cursor: parsedPreview.length === 0 ? 'not-allowed' : 'pointer', opacity: parsedPreview.length === 0 ? 0.6 : 1 }}
+                >
+                  אשר והוסף {parsedPreview.length} משמרות
+                </button>
+                <button type="button" onClick={() => setShowImportModal(false)} style={{ flex: 1, padding: '0.8rem', background: '#f1f5f9', color: '#64748b', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
+                  ביטול
+                </button>
+              </div>
             </form>
           </div>
         </div>

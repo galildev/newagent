@@ -10,7 +10,11 @@ function IndependentMobileNav() {
     <nav className="bottom-nav">
       <Link to="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`}>
         <Home size={24} />
-        <span>ראשי & שעון</span>
+        <span>בית</span>
+      </Link>
+      <Link to="/shifts" className={`nav-item ${currentPath === '/shifts' ? 'active' : ''}`}>
+        <Calendar size={24} />
+        <span>משמרות</span>
       </Link>
       <Link to="/settings" className={`nav-item ${currentPath === '/settings' ? 'active' : ''}`}>
         <Settings size={24} />

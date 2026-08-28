@@ -27,7 +27,9 @@ export default function IndependentSettings() {
     pensionRate: currentUser?.pensionRate !== undefined ? currentUser.pensionRate : 6.0,
     studyFundRate: currentUser?.studyFundRate || 0,
     standardHoursLimit: currentUser?.standardHoursLimit || 8,
-    gender: currentUser?.gender || 'male'
+    gender: currentUser?.gender || 'male',
+    fixedBonus: currentUser?.fixedBonus || 0,
+    fixedDeduction: currentUser?.fixedDeduction || 0
   });
 
   const [saved, setSaved] = useState(false);
@@ -55,7 +57,9 @@ export default function IndependentSettings() {
         pensionRate: currentUser.pensionRate !== undefined ? currentUser.pensionRate : 6.0,
         studyFundRate: currentUser.studyFundRate || prev.studyFundRate,
         standardHoursLimit: currentUser.standardHoursLimit || prev.standardHoursLimit,
-        gender: currentUser.gender || prev.gender
+        gender: currentUser.gender || prev.gender,
+        fixedBonus: currentUser.fixedBonus || prev.fixedBonus,
+        fixedDeduction: currentUser.fixedDeduction || prev.fixedDeduction
       }));
     }
   }, [currentUser]);
@@ -91,7 +95,9 @@ export default function IndependentSettings() {
       pensionRate: formData.hasPensionDeduction ? (parseFloat(formData.pensionRate) || 6.0) : 0,
       studyFundRate: parseFloat(formData.studyFundRate) || 0,
       standardHoursLimit: parseInt(formData.standardHoursLimit) || 8,
-      gender: formData.gender
+      gender: formData.gender,
+      fixedBonus: parseFloat(formData.fixedBonus) || 0,
+      fixedDeduction: parseFloat(formData.fixedDeduction) || 0
     };
 
     updateSettings(updatedFields);
@@ -214,6 +220,23 @@ export default function IndependentSettings() {
               <option value={8}>8 שעות (שבוע עבודה של 6 ימים)</option>
               <option value={9}>9 שעות (שבוע עבודה של 5 ימים)</option>
             </select>
+          </div>
+        </div>
+
+        {/* Additions & Bonuses */}
+        <div style={{ background: 'white', borderRadius: '20px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Award size={18} color="#10b981" /> תוספות ובונוסים
+          </h2>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>בונוס / תוספת קבועה לחודש (₪)</label>
+            <input 
+              type="number" step="1" name="fixedBonus" 
+              value={formData.fixedBonus} onChange={handleChange}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+              placeholder="למשל: תוספת טלפון, בונוס מנהל..."
+            />
           </div>
         </div>
 
@@ -427,6 +450,23 @@ export default function IndependentSettings() {
               style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
             />
             <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem', display: 'block' }}>0% במידה ואין קרן השתלמות פעילה, או 2.5% למשרה עם קרן.</span>
+          </div>
+        </div>
+
+        {/* Custom Deductions */}
+        <div style={{ background: 'white', borderRadius: '20px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ShieldCheck size={18} color="#dc2626" /> ניכויים אישיים
+          </h2>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>סכום ניכוי קבוע מהנטו לחודש (₪)</label>
+            <input 
+              type="number" step="1" name="fixedDeduction" 
+              value={formData.fixedDeduction} onChange={handleChange}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none' }}
+              placeholder="למשל: תשלום על ביטוח, מדים..."
+            />
           </div>
         </div>
 

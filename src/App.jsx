@@ -20,6 +20,7 @@ import EmployeeLogin from './pages/Employee/EmployeeLogin';
 import IndependentLayout from './components/IndependentLayout';
 import IndependentDashboard from './pages/Independent/IndependentDashboard';
 import IndependentSettings from './pages/Independent/IndependentSettings';
+import IndependentShifts from './pages/Independent/IndependentShifts';
 import './index.css';
 
 // A simple bottom navigation for the mobile view
@@ -274,6 +275,7 @@ function App() {
             {/* Employee & Independent Routes */}
             <Route path="/login" element={<EmployeeLogin />} />
           <Route path="/" element={<EmployeeAuthGuard><HomeRoute /></EmployeeAuthGuard>} />
+          <Route path="/shifts" element={<EmployeeAuthGuard><IndependentShifts /></EmployeeAuthGuard>} />
           <Route path="/scan" element={<EmployeeAuthGuard><ScheduleScanner /></EmployeeAuthGuard>} />
           <Route path="/swap" element={<EmployeeAuthGuard><ShiftSwap /></EmployeeAuthGuard>} />
           <Route path="/constraints" element={<EmployeeAuthGuard><EmployeeConstraints /></EmployeeAuthGuard>} />

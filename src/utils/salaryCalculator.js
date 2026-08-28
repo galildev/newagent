@@ -219,8 +219,21 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
     };
   });
 
+  // Add Fixed Monthly Bonus to Gross
+  const fixedBonus = parseFloat(employeeContext.fixedBonus) || 0;
+  totalGrossPay += fixedBonus;
+  totalBonusPay += fixedBonus;
+
   // Calculate Net Salary using the 2026 Tax Engine
   const netSalaryBreakdown = calculateNetSalary(totalGrossPay, taxCreditPoints, employeeContext);
+
+  // Apply Fixed Personal Deductions (e.g. fines, insurance) to the Net Salary Breakdown
+  const fixedDeduction = parseFloat(employeeContext.fixedDeduction) || 0;
+  if (fixedDeduction > 0) {
+    netSalaryBreakdown.deductions.fixed = fixedDeduction.toFixed(2);
+    netSalaryBreakdown.deductions.total = (parseFloat(netSalaryBreakdown.deductions.total) + fixedDeduction).toFixed(2);
+    netSalaryBreakdown.net = (parseFloat(netSalaryBreakdown.net) - fixedDeduction).toFixed(2);
+  }
 
   return {
     processedShifts,

@@ -30,25 +30,11 @@ export default function IndependentDashboard() {
   // Salary calculation
   const [salaryData, setSalaryData] = useState(null);
 
-  // Manual Add Shift Modal
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newStart, setNewStart] = useState('');
-  const [newEnd, setNewEnd] = useState('');
-  const [newBreak, setNewBreak] = useState(0);
-  const [newBonus, setNewBonus] = useState(0);
-
   // Edit Shift Modal
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingShiftId, setEditingShiftId] = useState(null);
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
-  const [editBreak, setEditBreak] = useState(0);
-  const [editBonus, setEditBonus] = useState(0);
-
-  // WhatsApp / Text Message Importer Modal
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [importText, setImportText] = useState('');
-  const [parsedPreview, setParsedPreview] = useState([]);
 
   // Side Drawer & New Tools Modals
   const [showDrawer, setShowDrawer] = useState(false);
@@ -128,76 +114,6 @@ export default function IndependentDashboard() {
       isActive: false, 
       status: 'approved' 
     });
-  };
-
-  const handleManualAddSubmit = (e) => {
-    e.preventDefault();
-    if (!newStart || !newEnd) return alert('נא לבחור שעת התחלה ושעת סיום');
-
-    const startISO = new Date(newStart).toISOString();
-    const endISO = new Date(newEnd).toISOString();
-
-    addShift(startISO, endISO);
-    
-    // Find the newly added shift or apply updates directly
-    setShowAddModal(false);
-    setNewStart('');
-    setNewEnd('');
-    setNewBreak(0);
-    setNewBonus(0);
-  };
-
-  const handleEditSubmit = (e) => {
-    e.preventDefault();
-    if (!editingShiftId) return;
-
-    const startISO = new Date(editStart).toISOString();
-    const endISO = new Date(editEnd).toISOString();
-
-    editShift(editingShiftId, {
-      start: startISO,
-      end: endISO,
-      breakMinutes: parseInt(editBreak) || 0,
-      bonusAmount: parseFloat(editBonus) || 0,
-      status: 'approved',
-      isActive: false
-    });
-
-    setShowEditModal(false);
-  };
-
-  const openEditModal = (shift) => {
-    setEditingShiftId(shift.id);
-    const formatDate = (iso) => {
-      if (!iso) return '';
-      const d = new Date(iso);
-      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    };
-    setEditStart(formatDate(shift.start));
-    setEditEnd(shift.end ? formatDate(shift.end) : formatDate(new Date()));
-    setEditBreak(shift.breakMinutes || 0);
-    setEditBonus(shift.bonusAmount || 0);
-    setShowEditModal(true);
-  };
-
-  const handleTextChange = (text) => {
-    setImportText(text);
-    const parsed = parseTextSchedule(text);
-    setParsedPreview(parsed);
-  };
-
-  const handleBatchImportSubmit = (e) => {
-    e.preventDefault();
-    if (parsedPreview.length === 0) return alert('לא זוהו משמרות תקינות בטקסט');
-
-    parsedPreview.forEach(shift => {
-      addShift(shift.startISO, shift.endISO);
-    });
-
-    alert(`התווספו ${parsedPreview.length} משמרות בהצלחה ליומן!`);
-    setShowImportModal(false);
-    setImportText('');
-    setParsedPreview([]);
   };
 
   const userName = currentUser?.name || settings?.name || 'משתמש עצמאי';
@@ -286,7 +202,6 @@ export default function IndependentDashboard() {
             {liveDuration || '00:00:00'}
           </div>
 
-          {/* Real-time money earnings counter */}
           <div style={{ background: 'rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '0.6rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', border: '1px solid rgba(255, 255, 255, 0.12)' }}>
             <span style={{ fontSize: '0.8rem', color: '#cbd5e1', fontWeight: 600 }}>הרווחת עד כה:</span>
             <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#34d399', fontFamily: "'Heebo', sans-serif" }}>₪{liveEarned}</span>
@@ -322,11 +237,8 @@ export default function IndependentDashboard() {
           </span>
         </div>
 
-        {/* Full Additions & Deductions Breakdown Table */}
         {salaryData?.netSalaryBreakdown && (
           <div style={{ background: '#f8fafc', borderRadius: '16px', padding: '1rem', textAlign: 'right', border: '1px solid #e2e8f0', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)' }}>
-            
-            {/* 🟩 ADDITIONS (מה שעלה) */}
             <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#059669', marginBottom: '0.4rem', borderBottom: '1px solid #d1fae5', paddingBottom: '0.3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>🟩 מה שנכנס לשכר (ברוטו)</span>
               <span style={{ color: '#059669', fontSize: '0.8rem' }}>+₪{salaryData.totalGrossPay}</span>
@@ -346,7 +258,7 @@ export default function IndependentDashboard() {
 
             {parseFloat(salaryData.totalTravelPay) > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>
-                <span>החזר נסיעות ({currentUser?.travelMode === 'km' ? `${currentUser?.travelKmDistance || 30} ק"מ` : 'יומי'}):</span>
+                <span>החזר נסיעות:</span>
                 <span style={{ fontWeight: 700, color: '#2563eb' }}>+₪{salaryData.totalTravelPay}</span>
               </div>
             )}
@@ -358,39 +270,10 @@ export default function IndependentDashboard() {
               </div>
             )}
 
-            {/* 🟥 DEDUCTIONS (מה שירד) */}
             <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#dc2626', margin: '0.65rem 0 0.4rem 0', borderBottom: '1px solid #fee2e2', paddingBottom: '0.3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>🟥 מה שירד מהשכר (ניכויים)</span>
               <span style={{ color: '#dc2626', fontSize: '0.75rem' }}>
                 -₪{salaryData.netSalaryBreakdown.deductions?.total || '0'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.2rem' }}>
-              <span>מס הכנסה:</span>
-              <span style={{ fontWeight: 700, color: currentUser?.isPeripheralResident ? '#059669' : '#ef4444' }}>
-                {currentUser?.isPeripheralResident ? '₪0.00 (פטור יישוב מוטב)' : `-₪${salaryData.netSalaryBreakdown.deductions?.tax || '0'}`}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.2rem' }}>
-              <span>ביטוח לאומי:</span>
-              <span style={{ fontWeight: 700, color: '#ef4444' }}>
-                -₪{salaryData.netSalaryBreakdown.deductions?.btl || '0.00'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.2rem' }}>
-              <span>מס בריאות:</span>
-              <span style={{ fontWeight: 700, color: '#ef4444' }}>
-                -₪{salaryData.netSalaryBreakdown.deductions?.health || '0.00'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.4rem' }}>
-              <span>פנסיה ({currentUser?.hasPensionDeduction !== false ? `${currentUser?.pensionRate || 6}%` : '0%'}):</span>
-              <span style={{ fontWeight: 700, color: (currentUser?.hasPensionDeduction === false || parseFloat(salaryData.netSalaryBreakdown.deductions?.pension || 0) === 0) ? '#059669' : '#ef4444' }}>
-                {(currentUser?.hasPensionDeduction === false || parseFloat(salaryData.netSalaryBreakdown.deductions?.pension || 0) === 0) ? '₪0.00 (לא זכאי/0%)' : `-₪${salaryData.netSalaryBreakdown.deductions?.pension}`}
               </span>
             </div>
 
@@ -404,7 +287,7 @@ export default function IndependentDashboard() {
         )}
       </div>
 
-      <div id="print-root">
+      <div id="print-root" style={{ display: 'none' }}>
         <PayslipRenderer employee={currentUser} shifts={(shifts || []).filter(s => s.end && !s.isActive)} businessName="מעקב שכר אישי (עצמאי)" />
       </div>
 
@@ -423,279 +306,6 @@ export default function IndependentDashboard() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* ─── ACTION BUTTONS: MANUAL ADD & WHATSAPP IMPORT ─── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-        <div style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Calendar size={18} color="#3b82f6" /> פירוט משמרות ({completedCount})
-        </div>
-        
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          <button 
-            onClick={() => setShowImportModal(true)}
-            style={{ background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', borderRadius: '10px', padding: '0.45rem 0.75rem', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
-          >
-            <Sparkles size={14} color="#059669" /> יבוא מוואטסאפ
-          </button>
-          <button 
-            onClick={() => {
-              const now = new Date();
-              const dateStr = format(now, 'yyyy-MM-dd');
-              setNewStart(`${dateStr}T08:00`);
-              setNewEnd(`${dateStr}T16:00`);
-              setShowAddModal(true);
-            }}
-            style={{ background: '#3b82f6', color: 'white', border: 'none', borderRadius: '10px', padding: '0.45rem 0.75rem', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)' }}
-          >
-            <Plus size={14} /> הוסף משמרת
-          </button>
-        </div>
-      </div>
-
-      {/* ─── SHIFTS LIST ─── */}
-      {completedCount === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2.5rem 1rem', background: 'white', borderRadius: '20px', border: '1px dashed #cbd5e1', color: '#94a3b8', fontSize: '0.85rem' }}>
-          <Clock size={32} style={{ color: '#cbd5e1', marginBottom: '0.5rem' }} />
-          <div style={{ fontWeight: 700, color: '#64748b' }}>אין משמרות שמורות עדיין</div>
-          <div style={{ marginTop: '0.2rem' }}>לחץ "התחל משמרת" או "הוסף משמרת לעבר" כדי להתחיל</div>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {salaryData?.processedShifts?.map(shift => (
-            <div key={shift.id} style={{ background: 'white', borderRadius: '18px', padding: '1rem', border: '1px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '12px', background: shift.isShabbat ? '#ede9fe' : '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: shift.isShabbat ? '#7c3aed' : '#3b82f6' }}>
-                    <Calendar size={18} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1e293b' }}>{format(new Date(shift.start), 'dd/MM/yyyy')}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.1rem' }}>
-                      <Clock size={11} />
-                      {format(new Date(shift.start), 'HH:mm')} – {shift.end ? format(new Date(shift.end), 'HH:mm') : '...'}
-                      {shift.breakMinutes > 0 && <span style={{ color: '#ef4444' }}> (הפסקה: {shift.breakMinutes}ד')</span>}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                  <div style={{ fontWeight: 800, fontSize: '1.05rem', fontFamily: "'Heebo', sans-serif", color: '#059669' }}>
-                    ₪{shift.finalShiftPay || shift.totalPay?.toFixed?.(2) || '0'}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.3rem' }}>
-                    {parseFloat(shift.totalHours || 0).toFixed(1)} שעות
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
-                    <button 
-                      onClick={() => openEditModal(shift)}
-                      style={{ background: '#eff6ff', color: '#2563eb', border: 'none', borderRadius: '6px', padding: '0.25rem 0.5rem', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}
-                    >
-                      ערוך
-                    </button>
-                    <button 
-                      onClick={() => {
-                        if (window.confirm('האם למחוק משמרת זו?')) deleteShift(shift.id);
-                      }}
-                      style={{ background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '6px', padding: '0.25rem 0.5rem', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Badges */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.6rem' }}>
-                {parseFloat(shift.overtime125) > 0 && (
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>⚡ 125% ({parseFloat(shift.overtime125).toFixed(1)} ש')</span>
-                )}
-                {parseFloat(shift.overtime150) > 0 && (
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#fee2e2', color: '#dc2626' }}>🔥 150% ({parseFloat(shift.overtime150).toFixed(1)} ש')</span>
-                )}
-                {shift.bonusAmount > 0 && (
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#dcfce7', color: '#15803d' }}>🎁 בונוס: ₪{shift.bonusAmount}</span>
-                )}
-                {shift.isNightShift && (
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#e0e7ff', color: '#4338ca' }}>🌙 לילה</span>
-                )}
-                {shift.isShabbat && (
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#ede9fe', color: '#6d28d9' }}>✡️ שבת</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ─── MANUAL ADD MODAL ─── */}
-      {showAddModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowAddModal(false)}>
-          <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '380px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Plus size={20} color="#3b82f6" /> הוספת משמרת ידנית
-              </div>
-              <button onClick={() => setShowAddModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
-            </div>
-
-            <form onSubmit={handleManualAddSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>שעת התחלה</label>
-                <input 
-                  type="datetime-local" required value={newStart} onChange={e => setNewStart(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem', fontFamily: 'inherit' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>שעת סיום</label>
-                <input 
-                  type="datetime-local" required value={newEnd} onChange={e => setNewEnd(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem', fontFamily: 'inherit' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.6rem' }}>
-                <button type="submit" style={{ flex: 1, padding: '0.8rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}>
-                  שמור משמרת
-                </button>
-                <button type="button" onClick={() => setShowAddModal(false)} style={{ flex: 1, padding: '0.8rem', background: '#f1f5f9', color: '#64748b', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
-                  ביטול
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ─── EDIT SHIFT MODAL ─── */}
-      {showEditModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowEditModal(false)}>
-          <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '380px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Edit3 size={20} color="#3b82f6" /> עריכת משמרת
-              </div>
-              <button onClick={() => setShowEditModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
-            </div>
-
-            <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>שעת התחלה</label>
-                <input 
-                  type="datetime-local" required value={editStart} onChange={e => setEditStart(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem', fontFamily: 'inherit' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>שעת סיום</label>
-                <input 
-                  type="datetime-local" required value={editEnd} onChange={e => setEditEnd(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem', fontFamily: 'inherit' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>הפסקה (בדקות - יקוזז מהשכר)</label>
-                <input 
-                  type="number" min="0" value={editBreak} onChange={e => setEditBreak(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '0.3rem' }}>תוספת / בונוס כספי למשמרת (₪)</label>
-                <input 
-                  type="number" min="0" step="0.01" value={editBonus} onChange={e => setEditBonus(e.target.value)}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
-                <button type="submit" style={{ flex: 1, padding: '0.8rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}>
-                  שמור שינויים
-                </button>
-                <button type="button" onClick={() => setShowEditModal(false)} style={{ flex: 1, padding: '0.8rem', background: '#f1f5f9', color: '#64748b', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
-                  ביטול
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ─── WHATSAPP / TEXT IMPORTER MODAL ─── */}
-      {showImportModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowImportModal(false)}>
-          <div style={{ background: 'white', borderRadius: '24px', padding: '1.75rem', width: '100%', maxWidth: '420px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <MessageSquare size={20} color="#059669" /> יבוא משמרות מוואטסאפ / טקסט
-              </div>
-              <button onClick={() => setShowImportModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
-            </div>
-
-            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.4 }}>
-              הדבק כאן את סידור העבודה שקיבלת בוואטסאפ, והמערכת תזהה את המשמרות ותוסיף אותן אוטומטית ליומן!
-            </p>
-
-            <form onSubmit={handleBatchImportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <textarea
-                  rows={4}
-                  value={importText}
-                  onChange={e => handleTextChange(e.target.value)}
-                  placeholder="הדבק הודעה כאן...&#10;לדוגמה:&#10;20/08 08:00-16:00&#10;21/08 16:00-00:00&#10;יום ראשון 8-16"
-                  style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #cbd5e1', fontSize: '0.88rem', fontFamily: 'inherit', resize: 'none' }}
-                />
-              </div>
-
-              {/* Quick sample button */}
-              <button 
-                type="button"
-                onClick={() => {
-                  const sample = `20/08 08:00-16:00\n21/08 16:00-00:00\n22/08 09:00-17:00`;
-                  handleTextChange(sample);
-                }}
-                style={{ background: '#f0fdf4', color: '#047857', border: '1px dashed #6ee7b7', borderRadius: '8px', padding: '0.4rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', alignSelf: 'flex-start' }}
-              >
-                + הכנס דוגמה להודעה
-              </button>
-
-              {/* Parsed Preview Table */}
-              {parsedPreview.length > 0 && (
-                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '12px', border: '1px solid #e2e8f0', maxHeight: '160px', overflowY: 'auto' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.4rem' }}>
-                    זיהינו {parsedPreview.length} משמרות:
-                  </div>
-                  {parsedPreview.map((item, i) => (
-                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', background: 'white', padding: '0.4rem 0.6rem', borderRadius: '6px', marginBottom: '0.3rem', border: '1px solid #f1f5f9' }}>
-                      <span style={{ fontWeight: 700 }}>{item.dateFormatted}</span>
-                      <span>{item.startFormatted} - {item.endFormatted}</span>
-                      <span style={{ fontWeight: 800, color: '#059669' }}>{item.totalHours} ש'</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
-                <button 
-                  type="submit" 
-                  disabled={parsedPreview.length === 0}
-                  style={{ flex: 1, padding: '0.8rem', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.9rem', cursor: parsedPreview.length === 0 ? 'not-allowed' : 'pointer', opacity: parsedPreview.length === 0 ? 0.6 : 1 }}
-                >
-                  אשר והוסף {parsedPreview.length} משמרות
-                </button>
-                <button type="button" onClick={() => setShowImportModal(false)} style={{ flex: 1, padding: '0.8rem', background: '#f1f5f9', color: '#64748b', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
-                  ביטול
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 

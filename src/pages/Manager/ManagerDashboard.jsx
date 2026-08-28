@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Users, AlertTriangle, TrendingDown, TrendingUp, Clock, Check, X, UserPlus, Fingerprint, Calendar, Settings, PieChart, DollarSign, Activity, Mail, Trash2, FileText, Upload } from 'lucide-react';
+import { Users, AlertTriangle, TrendingDown, TrendingUp, Clock, Check, X, UserPlus, Fingerprint, Calendar, Settings, PieChart as PieChartIcon, DollarSign, Activity, Mail, Trash2, FileText, Upload } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from 'recharts';
 import { generateSchedule } from '../../utils/shiftSchedulerAlgorithm';
 import { forecastMonthlyPayroll, calculateShiftROI } from '../../utils/businessIntelligence';
 import SmartAdvisor from '../../components/SmartAdvisor';
@@ -634,7 +635,7 @@ export default function ManagerDashboard() {
           <div className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold flex items-center gap-2">
-              <PieChart className="text-accent-primary" /> ניתוח רווחיות משמרות (ROI)
+              <PieChartIcon className="text-accent-primary" /> ניתוח רווחיות משמרות (ROI)
             </h2>
           </div>
           <div style={{ height: '300px' }}>

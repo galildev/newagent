@@ -42,8 +42,6 @@ export function AppProvider({ children }) {
           } else {
             setCurrentUser(null);
             setUserRole(null);
-            // Force logout from Firebase Auth if DB record was deleted
-            logoutUser();
           }
         } catch (e) {
           console.error("Error fetching user data", e);

@@ -1,0 +1,236 @@
+import { differenceInMinutes, getDay, getHours, startOfWeek, isSameWeek } from 'date-fns';
+import { calculateNetSalary } from './taxCalculator2026';
+
+/**
+ * AI Wage & Shift Protector - Israeli Labor Law Salary Engine (40-Year Expert Edition)
+ * This engine calculates shift compensation based on strict 2026 Israeli laws.
+ */
+
+const SHABBAT_START_HOUR_SUMMER = 19; // More dynamic sunset approach could be added
+const SHABBAT_START_HOUR_WINTER = 16;
+const SHABBAT_END_HOUR_SUMMER = 20;
+const SHABBAT_END_HOUR_WINTER = 17;
+const DAILY_TRAVEL_ALLOWANCE = 22.60;
+const WEEKLY_HOURS_LIMIT = 42;
+
+function getSeason(date) {
+  const month = date.getMonth();
+  // Simplified: April(3) to October(9) is Summer
+  return (month >= 3 && month <= 9) ? 'summer' : 'winter';
+}
+
+/**
+ * Checks if a time falls on Shabbat.
+ */
+function isShabbat(date) {
+  const day = getDay(date);
+  const hour = getHours(date);
+  const season = getSeason(date);
+
+  const startHour = season === 'summer' ? SHABBAT_START_HOUR_SUMMER : SHABBAT_START_HOUR_WINTER;
+  const endHour = season === 'summer' ? SHABBAT_END_HOUR_SUMMER : SHABBAT_END_HOUR_WINTER;
+
+  if (day === 5 && hour >= startHour) return true; // Friday evening
+  if (day === 6 && hour < endHour) return true; // Saturday until evening
+  return false;
+}
+
+/**
+ * Checks if a shift is considered a "Night Shift".
+ * A night shift is defined as any shift where at least 2 hours fall between 22:00 and 06:00.
+ * In a night shift, a standard workday is 7 hours instead of 8.
+ */
+function isNightShift(start, end) {
+  const startHour = getHours(start);
+  const endHour = getHours(end);
+  
+  if (startHour >= 22 || startHour <= 4) return true;
+  if (endHour <= 6 && endHour >= 2) return true;
+  
+  return false;
+}
+
+/**
+ * Calculates the breakdown of hours and pay for a single shift.
+ */
+export function calculateShift(startTime, endTime, baseRate, receivesTravel, breakMinutes = 0, customTravelPay = null, customStandardLimit = 8) {
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  const totalMinutes = differenceInMinutes(end, start);
+  const totalHours = Math.max(0, (totalMinutes - (breakMinutes || 0)) / 60);
+
+  if (totalHours <= 0) return {
+    totalHours: 0,
+    standardHours: 0,
+    overtime125: 0,
+    overtime150: 0,
+    isShabbat: false,
+    isNightShift: false,
+    standardPay: 0,
+    ot125Pay: 0,
+    ot150Pay: 0,
+    travelPay: 0,
+    totalPay: 0
+  };
+
+  const shabbat = isShabbat(start) || isShabbat(end);
+  const nightShift = isNightShift(start, end);
+  
+  // Standard hours threshold (7 for night shift, custom limit e.g. 9 for 5-day week or 8 for 6-day week)
+  const standardLimit = nightShift ? 7 : (parseInt(customStandardLimit) || 8);
+
+  let standardHours = 0;
+  let overtime125 = 0;
+  let overtime150 = 0;
+
+  if (totalHours > standardLimit + 2) {
+    standardHours = standardLimit;
+    overtime125 = 2;
+    overtime150 = totalHours - (standardLimit + 2);
+  } else if (totalHours > standardLimit) {
+    standardHours = standardLimit;
+    overtime125 = totalHours - standardLimit;
+  } else {
+    standardHours = totalHours;
+  }
+
+  // Multipliers based on Shabbat
+  const standardMult = shabbat ? 1.5 : 1.0;
+  const ot125Mult = shabbat ? 1.75 : 1.25;
+  const ot150Mult = shabbat ? 2.0 : 1.5;
+
+  const standardPay = standardHours * baseRate * standardMult;
+  const ot125Pay = overtime125 * baseRate * ot125Mult;
+  const ot150Pay = overtime150 * baseRate * ot150Mult;
+  
+  const travelPay = receivesTravel ? (customTravelPay !== null ? parseFloat(customTravelPay) : DAILY_TRAVEL_ALLOWANCE) : 0;
+  const totalPay = standardPay + ot125Pay + ot150Pay + travelPay;
+
+  return {
+    totalHours: totalHours,
+    standardHours: standardHours,
+    overtime125: overtime125,
+    overtime150: overtime150,
+    isShabbat: shabbat,
+    isNightShift: nightShift,
+    standardPay: standardPay,
+    ot125Pay: ot125Pay,
+    ot150Pay: ot150Pay,
+    travelPay: travelPay,
+    totalPay: totalPay
+  };
+}
+
+/**
+ * Calculates a full month's expected salary including Gross to Net conversion
+ */
+export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoints = 2.25, employmentType = 'hourly', employeeContext = {}) {
+  const isGlobal = employmentType === 'global' || employmentType === 'global_full' || employmentType === 'global_part';
+  let totalGrossPay = isGlobal ? Number(baseRate) : 0;
+  let totalHours = 0;
+  let missingMoneyAlerts = [];
+  
+  // Group shifts by week to calculate weekly overtime
+  const weeklyHours = {};
+  
+  let totalBasePay = 0;
+  let totalOTPay = 0;
+  let totalTravelPay = 0;
+  let totalBonusPay = 0;
+
+  const processedShifts = shifts.map(shift => {
+    // If it's a leave shift (vacation/sick)
+    if (shift.isLeave) {
+      const isSick = shift.leaveType === 'sick';
+      let leaveHours = 8;
+      let leavePay = isSick ? (leaveHours * baseRate * 0.5) : (leaveHours * baseRate);
+      if (!isGlobal) {
+        totalGrossPay += leavePay;
+        totalBasePay += leavePay;
+      }
+      return {
+        ...shift,
+        totalHours: leaveHours,
+        finalShiftPay: leavePay.toFixed(2),
+        isSick,
+        isVacation: !isSick
+      };
+    }
+
+    let effectiveTravelPay = null;
+    if (employeeContext.travelMode === 'km') {
+      const km = parseFloat(employeeContext.travelKmDistance) || 0;
+      const rate = parseFloat(employeeContext.travelKmRate) || 1.0;
+      effectiveTravelPay = km * rate;
+    } else if (employeeContext.travelRate) {
+      effectiveTravelPay = parseFloat(employeeContext.travelRate);
+    }
+
+    const dailyNorm = parseInt(employeeContext.standardHoursLimit) || 8;
+    const shiftBreak = (shift.breakMinutes !== undefined && shift.breakMinutes !== null) 
+      ? parseInt(shift.breakMinutes) 
+      : (parseInt(employeeContext.defaultBreakMinutes) || 0);
+
+    const calc = calculateShift(shift.start, shift.end, baseRate, receivesTravel, shiftBreak, effectiveTravelPay, dailyNorm);
+    const startDate = new Date(shift.start);
+    const weekStart = startOfWeek(startDate, { weekStartsOn: 0 }).toISOString();
+    
+    if (!weeklyHours[weekStart]) weeklyHours[weekStart] = 0;
+    
+    const currentWeeklyAccumulation = weeklyHours[weekStart];
+    weeklyHours[weekStart] += calc ? calc.standardHours : 0;
+    
+    let weeklyOTAdjustment = 0;
+    if (!isGlobal && currentWeeklyAccumulation < WEEKLY_HOURS_LIMIT && weeklyHours[weekStart] > WEEKLY_HOURS_LIMIT) {
+      const extraHoursThisShift = weeklyHours[weekStart] - WEEKLY_HOURS_LIMIT;
+      weeklyOTAdjustment = extraHoursThisShift * baseRate * 0.25; 
+      
+      missingMoneyAlerts.push({
+        date: shift.start,
+        reason: `חציית 42 שעות שבועיות. המעסיק חייב לך 125% על שעות אלו. תוספת: ${weeklyOTAdjustment.toFixed(2)} ש"ח`,
+        amount: weeklyOTAdjustment.toFixed(2)
+      });
+    }
+
+    let foodAdjustment = 0;
+    if (employeeContext.foodAllowanceMode === 'allowance') {
+      foodAdjustment = parseFloat(employeeContext.foodAllowanceAmount) || 0;
+    } else if (employeeContext.foodAllowanceMode === 'deduction') {
+      foodAdjustment = -(parseFloat(employeeContext.foodAllowanceAmount) || 0);
+    }
+
+    const finalShiftPay = (calc ? calc.totalPay : 0) + weeklyOTAdjustment + (parseFloat(shift.bonusAmount) || 0) + foodAdjustment;
+    if (!isGlobal) {
+      totalGrossPay += finalShiftPay;
+      if (calc) {
+        totalBasePay += calc.standardPay;
+        totalOTPay += calc.ot125Pay + calc.ot150Pay + weeklyOTAdjustment;
+        totalTravelPay += calc.travelPay;
+        totalBonusPay += (parseFloat(shift.bonusAmount) || 0) + foodAdjustment;
+      }
+    }
+    totalHours += calc ? calc.totalHours : 0;
+
+    return { 
+      ...shift, 
+      ...calc, 
+      weeklyOTAdjustment: weeklyOTAdjustment.toFixed(2),
+      finalShiftPay: finalShiftPay.toFixed(2) 
+    };
+  });
+
+  // Calculate Net Salary using the 2026 Tax Engine
+  const netSalaryBreakdown = calculateNetSalary(totalGrossPay, taxCreditPoints, employeeContext);
+
+  return {
+    processedShifts,
+    totalGrossPay: totalGrossPay.toFixed(2),
+    totalHours: totalHours.toFixed(2),
+    totalBasePay: totalBasePay.toFixed(2),
+    totalOTPay: totalOTPay.toFixed(2),
+    totalTravelPay: totalTravelPay.toFixed(2),
+    totalBonusPay: totalBonusPay.toFixed(2),
+    netSalaryBreakdown,
+    missingMoneyAlerts
+  };
+}

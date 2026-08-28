@@ -53,11 +53,11 @@ export default function EmployeeLogin() {
       const role = employee.role || 'employee';
 
       if (role === 'ceo') {
-        navigate('/super-admin');
+        window.location.href = '/super-admin';
       } else if (role === 'manager' || cleanEmail === 'admin@example.com') {
-        navigate('/manager');
+        window.location.href = '/manager';
       } else {
-        navigate('/');
+        window.location.href = '/';
       }
     } else {
       setError('משתמש זה לא קיים בבסיס הנתונים. אם אתה עובד בעסק, פנה למנהל שלך.');
@@ -71,6 +71,7 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
+      localStorage.setItem('active_workspace', mainTab);
       await loginUser(email.trim(), password);
       await finishLogin(email.trim());
     } catch (err) {
@@ -95,6 +96,7 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
+      localStorage.setItem('active_workspace', mainTab);
       try {
         await registerUser(email.trim(), password);
       } catch (err) {
@@ -142,6 +144,7 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
+      localStorage.setItem('active_workspace', mainTab);
       try {
         await registerUser(email.trim(), password);
       } catch (err) {

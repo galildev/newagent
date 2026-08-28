@@ -33,8 +33,6 @@ function isShabbat(date) {
       let fridayStr = null;
       
       if (day === 5) { // Friday
-        // format is already imported from date-fns in this file?
-        // Wait, format might not be imported. Let's write a simple local formatter:
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const d = String(date.getDate()).padStart(2, '0');

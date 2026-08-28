@@ -267,7 +267,7 @@ function SuperAdminAuthGuard({ children }) {
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-export default function App() {
+function App() {
   useEffect(() => {
     // Fetch and cache Shabbat times for exact API-based salary calculations
     fetchAndCacheShabbatTimes();

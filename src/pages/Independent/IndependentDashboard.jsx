@@ -244,10 +244,23 @@ export default function IndependentDashboard() {
               <span style={{ color: '#059669', fontSize: '0.8rem' }}>+₪{salaryData.totalGrossPay}</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>
-              <span>שכר בסיס/יסוד:</span>
-              <span style={{ fontWeight: 700, color: '#059669' }}>+₪{salaryData.totalBasePay || '0.00'}</span>
-            </div>
+            {parseFloat(salaryData.totalShabbatPay) > 0 ? (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>
+                  <span>שכר יסוד (רגיל):</span>
+                  <span style={{ fontWeight: 700, color: '#059669' }}>+₪{salaryData.totalRegularPay || '0.00'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>
+                  <span>שכר תעריף שבת:</span>
+                  <span style={{ fontWeight: 700, color: '#7c3aed' }}>+₪{salaryData.totalShabbatPay}</span>
+                </div>
+              </>
+            ) : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>
+                <span>שכר בסיס/יסוד:</span>
+                <span style={{ fontWeight: 700, color: '#059669' }}>+₪{salaryData.totalBasePay || '0.00'}</span>
+              </div>
+            )}
 
             {parseFloat(salaryData.totalOTPay) > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '0.25rem' }}>

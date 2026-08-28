@@ -230,8 +230,11 @@ export default function IndependentShifts() {
                   {shift.isNightShift && (
                     <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px', background: '#e0e7ff', color: '#4338ca' }}>🌙 לילה</span>
                   )}
-                  {shift.isShabbat && (
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px', background: '#ede9fe', color: '#6d28d9' }}>✡️ שבת</span>
+                  {shift.shabbatPayTotal > 0 && (
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px', background: '#ede9fe', color: '#6d28d9' }}>✡️ שבת (₪{parseFloat(shift.shabbatPayTotal).toFixed(0)})</span>
+                  )}
+                  {shift.shabbatPayTotal > 0 && shift.regularPayTotal > 0 && (
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px', background: '#f1f5f9', color: '#475569' }}>רגיל (₪{parseFloat(shift.regularPayTotal).toFixed(0)})</span>
                   )}
                 </div>
               </div>

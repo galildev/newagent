@@ -97,69 +97,85 @@ export function calculateShift(startTime, endTime, baseRate, receivesTravel, bre
   const start = new Date(startTime);
   const end = new Date(endTime);
   const totalMinutes = differenceInMinutes(end, start);
-  const totalHours = Math.max(0, (totalMinutes - (breakMinutes || 0)) / 60);
+  // Total minutes worked (after deducting breaks from the beginning)
+  const totalWorkedMinutes = Math.max(0, totalMinutes - (breakMinutes || 0));
+  const totalHours = totalWorkedMinutes / 60;
 
   if (totalHours <= 0) return {
-    totalHours: 0,
-    standardHours: 0,
-    overtime125: 0,
-    overtime150: 0,
-    isShabbat: false,
-    isNightShift: false,
-    standardPay: 0,
-    ot125Pay: 0,
-    ot150Pay: 0,
-    travelPay: 0,
-    totalPay: 0
+    totalHours: 0, standardHours: 0, overtime125: 0, overtime150: 0,
+    isShabbat: false, isNightShift: false,
+    standardPay: 0, ot125Pay: 0, ot150Pay: 0, travelPay: 0, totalPay: 0,
+    regularPayTotal: 0, shabbatPayTotal: 0
   };
 
-  // Calculate if it's a Shabbat shift using the Midpoint heuristic:
-  // If the majority of the shift (midpoint) falls on Shabbat, we count it as a Shabbat shift.
-  // This correctly categorizes Friday mornings as normal, and Motzei Shabbat as normal.
-  const midTime = new Date(start.getTime() + (end.getTime() - start.getTime()) / 2);
-  const shabbat = isShabbat(midTime);
   const nightShift = isNightShift(start, end);
-  
-  // Standard hours threshold (7 for night shift, custom limit e.g. 9 for 5-day week or 8 for 6-day week)
-  const standardLimit = nightShift ? 7 : (parseInt(customStandardLimit) || 8);
+  const standardLimitHours = nightShift ? 7 : (parseInt(customStandardLimit) || 8);
+  const standardLimitMins = standardLimitHours * 60;
+  const ot125LimitMins = (standardLimitHours + 2) * 60;
 
+  let regularPayTotal = 0;
+  let shabbatPayTotal = 0;
+  
   let standardHours = 0;
   let overtime125 = 0;
   let overtime150 = 0;
+  let standardPay = 0;
+  let ot125Pay = 0;
+  let ot150Pay = 0;
 
-  if (totalHours > standardLimit + 2) {
-    standardHours = standardLimit;
-    overtime125 = 2;
-    overtime150 = totalHours - (standardLimit + 2);
-  } else if (totalHours > standardLimit) {
-    standardHours = standardLimit;
-    overtime125 = totalHours - standardLimit;
-  } else {
-    standardHours = totalHours;
+  // We start iterating from (start + breakMinutes) to effectively deduct break from the start
+  let currentMs = start.getTime() + (breakMinutes || 0) * 60000;
+  let workedMins = 0;
+  let isAnyPartShabbat = false;
+
+  const minuteBase = baseRate / 60;
+
+  while (workedMins < totalWorkedMinutes) {
+    const currentMinDate = new Date(currentMs);
+    const shabbat = isShabbat(currentMinDate);
+    if (shabbat) isAnyPartShabbat = true;
+
+    // Determine current rate tier
+    let mult = 1.0;
+    if (workedMins < standardLimitMins) {
+      mult = shabbat ? 1.5 : 1.0;
+      standardHours += 1/60;
+      standardPay += minuteBase * mult;
+    } else if (workedMins < ot125LimitMins) {
+      mult = shabbat ? 1.75 : 1.25;
+      overtime125 += 1/60;
+      ot125Pay += minuteBase * mult;
+    } else {
+      mult = shabbat ? 2.0 : 1.5;
+      overtime150 += 1/60;
+      ot150Pay += minuteBase * mult;
+    }
+
+    if (shabbat) {
+      shabbatPayTotal += minuteBase * mult;
+    } else {
+      regularPayTotal += minuteBase * mult;
+    }
+
+    currentMs += 60000; // advance 1 minute
+    workedMins++;
   }
 
-  // Multipliers based on Shabbat
-  const standardMult = shabbat ? 1.5 : 1.0;
-  const ot125Mult = shabbat ? 1.75 : 1.25;
-  const ot150Mult = shabbat ? 2.0 : 1.5;
-
-  const standardPay = standardHours * baseRate * standardMult;
-  const ot125Pay = overtime125 * baseRate * ot125Mult;
-  const ot150Pay = overtime150 * baseRate * ot150Mult;
-  
   const travelPay = receivesTravel ? (customTravelPay !== null ? parseFloat(customTravelPay) : DAILY_TRAVEL_ALLOWANCE) : 0;
-  const totalPay = standardPay + ot125Pay + ot150Pay + travelPay;
+  const totalPay = regularPayTotal + shabbatPayTotal + travelPay;
 
   return {
     totalHours: totalHours,
     standardHours: standardHours,
     overtime125: overtime125,
     overtime150: overtime150,
-    isShabbat: shabbat,
+    isShabbat: isAnyPartShabbat,
     isNightShift: nightShift,
     standardPay: standardPay,
     ot125Pay: ot125Pay,
     ot150Pay: ot150Pay,
+    regularPayTotal: regularPayTotal,
+    shabbatPayTotal: shabbatPayTotal,
     travelPay: travelPay,
     totalPay: totalPay
   };
@@ -181,6 +197,8 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
   let totalOTPay = 0;
   let totalTravelPay = 0;
   let totalBonusPay = 0;
+  let totalRegularPay = 0;
+  let totalShabbatPay = 0;
 
   const processedShifts = shifts.map(shift => {
     // If it's a leave shift (vacation/sick)
@@ -191,6 +209,7 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
       if (!isGlobal) {
         totalGrossPay += leavePay;
         totalBasePay += leavePay;
+        totalRegularPay += leavePay; // leaves are considered regular pay
       }
       return {
         ...shift,
@@ -251,6 +270,8 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
         totalOTPay += calc.ot125Pay + calc.ot150Pay + weeklyOTAdjustment;
         totalTravelPay += calc.travelPay;
         totalBonusPay += (parseFloat(shift.bonusAmount) || 0) + foodAdjustment;
+        totalRegularPay += (calc.regularPayTotal || 0) + weeklyOTAdjustment;
+        totalShabbatPay += (calc.shabbatPayTotal || 0);
       }
     }
     totalHours += calc ? calc.totalHours : 0;
@@ -267,6 +288,7 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
   const fixedBonus = parseFloat(employeeContext.fixedBonus) || 0;
   totalGrossPay += fixedBonus;
   totalBonusPay += fixedBonus;
+  totalRegularPay += fixedBonus;
 
   // Calculate Net Salary using the 2026 Tax Engine
   const netSalaryBreakdown = calculateNetSalary(totalGrossPay, employeeContext);
@@ -287,6 +309,8 @@ export function calculateMonthly(shifts, baseRate, receivesTravel, taxCreditPoin
     totalOTPay: totalOTPay.toFixed(2),
     totalTravelPay: totalTravelPay.toFixed(2),
     totalBonusPay: totalBonusPay.toFixed(2),
+    totalRegularPay: totalRegularPay.toFixed(2),
+    totalShabbatPay: totalShabbatPay.toFixed(2),
     netSalaryBreakdown,
     missingMoneyAlerts
   };

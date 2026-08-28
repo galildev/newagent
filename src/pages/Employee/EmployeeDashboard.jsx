@@ -901,8 +901,11 @@ export default function EmployeeDashboard() {
                     {shift.isNightShift && (
                       <span style={S.badge('#e0e7ff', '#4338ca')}>🌙 לילה</span>
                     )}
-                    {shift.isShabbat && (
-                      <span style={S.badge('#ede9fe', '#6d28d9')}>✡️ שבת</span>
+                    {shift.shabbatPayTotal > 0 && (
+                      <span style={S.badge('#ede9fe', '#6d28d9')}>✡️ שבת (₪{parseFloat(shift.shabbatPayTotal).toFixed(0)})</span>
+                    )}
+                    {shift.shabbatPayTotal > 0 && shift.regularPayTotal > 0 && (
+                      <span style={S.badge('#f1f5f9', '#475569')}>רגיל (₪{parseFloat(shift.regularPayTotal).toFixed(0)})</span>
                     )}
                   </div>
                 </div>

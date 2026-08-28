@@ -98,8 +98,7 @@ export async function deleteBusinessAndEmployees(businessId) {
 export async function seedInitialEmployees() {
   const empRef = collection(db, "employees");
   const defaultEmployees = [
-    { email: 'uriaebay@gmail.com', name: 'אוריה (מנכ"ל)', baseRate: 100, active: true, role: 'ceo' },
-    { email: 'uri8304@gmail.com', name: 'מנהל סניף', baseRate: 60, active: true, role: 'manager' }
+    { email: 'uriaebay@gmail.com', name: 'אוריה (מנכ"ל)', baseRate: 100, active: true, role: 'ceo' }
   ];
 
   for (let emp of defaultEmployees) {

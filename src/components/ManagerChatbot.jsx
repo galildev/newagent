@@ -1,19 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, X, Send, Loader2, Sparkles } from 'lucide-react';
+import { Zap, X, Send, Loader2 } from 'lucide-react';
 import { askNemotron } from '../services/aiAssistant';
-import { calculateMonthly } from '../utils/salaryCalculator';
 import { forecastMonthlyPayroll } from '../utils/businessIntelligence';
 
 export default function ManagerChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: 'היי מנהל! אני עוזר ה-AI שלך (מופעל ע"י Nemotron). אני חשוף לנתוני השכר והמשמרות שלך. איך אפשר לעזור?' }
+    { role: 'assistant', content: 'היי! 👋 אני העוזר החכם שלך לניהול שכר ומשמרות. שאל אותי כל שאלה על הצוות, התקציב, או שעות העבודה.' }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // Auto scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -28,7 +26,6 @@ export default function ManagerChatbot() {
     setIsLoading(true);
 
     try {
-      // Gather context
       const db = JSON.parse(localStorage.getItem('mock_employees_db') || '[]');
       const mockShifts = [
         { start: '2026-06-01T08:00', end: '2026-06-01T17:00' },
@@ -46,7 +43,7 @@ export default function ManagerChatbot() {
       setMessages(prev => [...prev, { role: 'assistant', content: aiResponse }]);
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: 'assistant', content: 'מצטער, הייתה שגיאה בתקשורת מול Nemotron. ודא שהמפתח ב-.env מעודכן.' }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: 'מצטער, הייתה שגיאה בתקשורת. אנא נסה שוב.' }]);
     } finally {
       setIsLoading(false);
     }
@@ -58,63 +55,146 @@ export default function ManagerChatbot() {
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
-          style={{ position: 'fixed', bottom: '30px', left: '30px', zIndex: 99999, width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#7c3aed', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 25px -5px rgba(124, 58, 237, 0.5)', cursor: 'pointer', border: 'none', transition: 'transform 0.2s' }}
-          onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-          onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          title="עוזר AI חכם"
+          style={{ 
+            position: 'fixed', bottom: '90px', left: '20px', zIndex: 99999, 
+            width: '56px', height: '56px', borderRadius: '18px', 
+            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+            color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+            boxShadow: '0 8px 24px rgba(99, 102, 241, 0.45)', cursor: 'pointer', border: 'none',
+            transition: 'transform 0.2s, box-shadow 0.2s'
+          }}
+          onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 12px 30px rgba(99, 102, 241, 0.55)'; }}
+          onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(99, 102, 241, 0.45)'; }}
         >
-          <Bot size={32} />
+          <Zap size={26} fill="white" />
         </button>
       )}
 
       {/* Chat Window */}
       {isOpen && (
-        <div style={{ position: 'fixed', bottom: '30px', left: '30px', zIndex: 99999, width: '380px', height: '550px', backgroundColor: '#ffffff', borderRadius: '24px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid #ede9fe' }}>
+        <div style={{ 
+          position: 'fixed', bottom: '90px', left: '20px', zIndex: 99999, 
+          width: '360px', height: '520px', 
+          background: '#0f0f14',
+          borderRadius: '24px', 
+          boxShadow: '0 30px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(139, 92, 246, 0.3)', 
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          fontFamily: "'Rubik', sans-serif"
+        }}>
           
           {/* Header */}
-          <div className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-4 flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <Sparkles size={20} />
-              <div className="font-bold">AI Business Advisor</div>
+          <div style={{ 
+            padding: '1rem 1.25rem', 
+            background: 'linear-gradient(135deg, #1a1a2e, #16213e)',
+            borderBottom: '1px solid rgba(139, 92, 246, 0.2)',
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ 
+                width: 38, height: 38, borderRadius: '12px', 
+                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', 
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)'
+              }}>
+                <Zap size={20} fill="white" color="white" />
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'white' }}>עוזר חכם לשכר ומשמרות</div>
+                <div style={{ fontSize: '0.7rem', color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />
+                  פעיל ומחובר
+                </div>
+              </div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="hover:bg-white/20 p-1 rounded-full transition-colors">
-              <X size={20} />
+            <button 
+              onClick={() => setIsOpen(false)} 
+              style={{ background: 'rgba(255,255,255,0.08)', border: 'none', color: '#94a3b8', width: 32, height: 32, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+            >
+              <X size={16} />
             </button>
           </div>
 
           {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto p-4 bg-slate-50 flex flex-col gap-3">
+          <div style={{ 
+            flex: 1, overflowY: 'auto', padding: '1rem', 
+            background: '#0f0f14',
+            display: 'flex', flexDirection: 'column', gap: '0.75rem'
+          }}>
             {messages.map((msg, idx) => (
-              <div key={idx} className={`max-w-[85%] p-3 rounded-2xl ${msg.role === 'user' ? 'bg-purple-600 text-white self-end rounded-br-sm' : 'bg-white border border-gray-100 text-gray-800 self-start rounded-bl-sm shadow-sm'}`}>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ direction: 'rtl' }}>
+              <div key={idx} style={{ 
+                maxWidth: '85%', 
+                padding: '0.75rem 1rem', 
+                borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                background: msg.role === 'user' 
+                  ? 'linear-gradient(135deg, #6366f1, #8b5cf6)'
+                  : 'rgba(255, 255, 255, 0.06)',
+                border: msg.role === 'user' ? 'none' : '1px solid rgba(255,255,255,0.08)',
+                color: msg.role === 'user' ? 'white' : '#e2e8f0',
+                alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                boxShadow: msg.role === 'user' ? '0 4px 12px rgba(99, 102, 241, 0.3)' : 'none'
+              }}>
+                <p style={{ fontSize: '0.82rem', lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap', direction: 'rtl' }}>
                   {msg.content}
                 </p>
               </div>
             ))}
             {isLoading && (
-              <div className="bg-white border border-gray-100 text-gray-800 self-start rounded-2xl rounded-bl-sm p-3 shadow-sm flex items-center gap-2">
-                <Loader2 size={16} className="animate-spin text-purple-600" />
-                <span className="text-sm text-gray-500">Nemotron חושב...</span>
+              <div style={{ 
+                alignSelf: 'flex-start', padding: '0.75rem 1rem', 
+                background: 'rgba(255,255,255,0.06)', borderRadius: '18px 18px 18px 4px',
+                border: '1px solid rgba(255,255,255,0.08)',
+                display: 'flex', alignItems: 'center', gap: '0.5rem'
+              }}>
+                <Loader2 size={14} style={{ color: '#8b5cf6', animation: 'spin 1s linear infinite' }} />
+                <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>חושב...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
           {/* Input Area */}
-          <form onSubmit={handleSend} style={{ padding: '16px', backgroundColor: '#ffffff', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <form 
+            onSubmit={handleSend} 
+            style={{ 
+              padding: '0.85rem', 
+              background: '#16161e',
+              borderTop: '1px solid rgba(255,255,255,0.06)',
+              display: 'flex', gap: '0.6rem', alignItems: 'center'
+            }}
+          >
             <input 
               type="text" 
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="שאל אותי על הוצאות השכר שלך..."
-              style={{ flex: 1, backgroundColor: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '9999px', padding: '12px 16px', fontSize: '0.875rem', outline: 'none' }}
+              placeholder="שאל כל שאלה על שכר ומשמרות..."
+              style={{ 
+                flex: 1, 
+                background: 'rgba(255,255,255,0.06)', 
+                border: '1px solid rgba(255,255,255,0.1)', 
+                borderRadius: '14px', 
+                padding: '0.7rem 1rem', 
+                fontSize: '0.82rem', 
+                outline: 'none', 
+                color: 'white',
+                fontFamily: 'inherit'
+              }}
               dir="rtl"
             />
             <button 
               type="submit" 
               disabled={isLoading || !input.trim()}
-              style={{ backgroundColor: '#7c3aed', color: 'white', padding: '12px', borderRadius: '50%', border: 'none', cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer', opacity: isLoading || !input.trim() ? 0.5 : 1 }}
+              style={{ 
+                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', 
+                color: 'white', padding: '0.7rem', 
+                borderRadius: '12px', border: 'none', 
+                cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer', 
+                opacity: isLoading || !input.trim() ? 0.5 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0
+              }}
             >
-              <Send size={18} style={{ transform: 'rotate(180deg)' }} />
+              <Send size={16} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </form>
 

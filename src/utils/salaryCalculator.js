@@ -21,8 +21,50 @@ function getSeason(date) {
 
 /**
  * Checks if a time falls on Shabbat.
+ * Prioritizes dynamic Hebcal API data from localStorage, falls back to static heuristic.
  */
 function isShabbat(date) {
+  try {
+    const cachedMap = localStorage.getItem('current_shabbat_map');
+    if (cachedMap) {
+      const shabbatMap = JSON.parse(cachedMap);
+      
+      const day = getDay(date);
+      let fridayStr = null;
+      
+      if (day === 5) { // Friday
+        // format is already imported from date-fns in this file?
+        // Wait, format might not be imported. Let's write a simple local formatter:
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        fridayStr = `${year}-${month}-${d}`;
+      } else if (day === 6) { // Saturday
+        const yesterday = new Date(date);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const year = yesterday.getFullYear();
+        const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+        const d = String(yesterday.getDate()).padStart(2, '0');
+        fridayStr = `${year}-${month}-${d}`;
+      }
+      
+      if (fridayStr && shabbatMap[fridayStr]) {
+        const startShabbat = new Date(shabbatMap[fridayStr].start);
+        const endShabbat = new Date(shabbatMap[fridayStr].end);
+        
+        if (date >= startShabbat && date <= endShabbat) {
+          return true;
+        }
+        if (day === 5 || day === 6) {
+          return false; // Safely definitively say it's not Shabbat based on API
+        }
+      }
+    }
+  } catch (e) {
+    console.error("Error parsing Shabbat times from cache", e);
+  }
+
+  // Fallback to static heuristic if API data is missing
   const day = getDay(date);
   const hour = getHours(date);
   const season = getSeason(date);

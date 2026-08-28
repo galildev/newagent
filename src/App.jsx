@@ -1,3 +1,4 @@
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { Home, Scan, ArrowLeftRight, LayoutDashboard, CalendarDays, Wallet, Settings, Building2, DollarSign, CalendarCheck, LogOut, ShieldAlert, ArrowRight } from 'lucide-react';
 import { logoutUser } from './services/firebaseService';
@@ -266,7 +267,12 @@ function SuperAdminAuthGuard({ children }) {
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-function App() {
+export default function App() {
+  useEffect(() => {
+    // Fetch and cache Shabbat times for exact API-based salary calculations
+    fetchAndCacheShabbatTimes();
+  }, []);
+
   return (
     <ErrorBoundary>
       <AppProvider>

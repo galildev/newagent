@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, UserCheck, Loader2, Crown, Building2, User, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { getEmployeeByEmail, loginUser, registerUser, addEmployee, addBusiness } from '../../services/firebaseService';
+import { getEmployeeByEmail, loginUser, registerUser, addEmployee, addBusiness, logoutUser } from '../../services/firebaseService';
 
 export default function EmployeeLogin() {
   // Main Tab: 'independent' (Default) or 'business'
@@ -60,7 +60,12 @@ export default function EmployeeLogin() {
         window.location.href = '/';
       }
     } else {
-      setError('משתמש זה לא קיים בבסיס הנתונים. אם אתה עובד בעסק, פנה למנהל שלך.');
+      await logoutUser();
+      if (mainTab === 'business') {
+        setError('משתמש זה לא רשום כעובד באף עסק. עליך לבקש מהמנהל שלך להוסיף אותך למערכת, לא ניתן להירשם עצמאית.');
+      } else {
+        setError('משתמש זה לא קיים במערכת.');
+      }
     }
   };
 
@@ -77,7 +82,11 @@ export default function EmployeeLogin() {
     } catch (err) {
       console.error(err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('סיסמה שגויה או שטרם נרשמת. נסה להחליף ללשונית "הרשמה חדשה".');
+        if (mainTab === 'business') {
+           setError('שם המשתמש או הסיסמה שגויים. שימו לב: עובד בעסק לא יכול להירשם בעצמו, על המנהל להקים את המשתמש.');
+        } else {
+           setError('סיסמה שגויה או שטרם נרשמת. כדי להירשם כעובד עצמאי, לחץ על לחצן ההתחברות והמערכת תרשום אותך אוטומטית, או הזן סיסמה נכונה.');
+        }
       } else {
         setError(err.message || 'שגיאה בהתחברות');
       }

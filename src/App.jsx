@@ -15,7 +15,7 @@ import SuperAdminDashboard from './pages/Admin/SuperAdminDashboard';
 import BookkeepingDashboard from './pages/SelfEmployed/BookkeepingDashboard';
 import EmployeeConstraints from './pages/Employee/EmployeeConstraints';
 import { AppProvider, useAppContext } from './context/AppContext';
-import ManagerChatbot from './components/ManagerChatbot';
+import SmartAdvisor from './components/SmartAdvisor';
 import EmployeeLogin from './pages/Employee/EmployeeLogin';
 import IndependentLayout from './components/IndependentLayout';
 import IndependentDashboard from './pages/Independent/IndependentDashboard';
@@ -224,7 +224,7 @@ function ManagerLayout({ children }) {
       <div style={{ flex: 1, padding: '2rem', overflowY: 'auto' }}>
         {children}
       </div>
-      <ManagerChatbot />
+      <SmartAdvisor />
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Zap, X, Send, Loader2 } from 'lucide-react';
-import { askNemotron } from '../services/aiAssistant';
+import { Activity, X, Send, Loader2 } from 'lucide-react';
+import { processHeuristicAnalysis } from '../services/heuristicEngine';
 import { forecastMonthlyPayroll } from '../utils/businessIntelligence';
 
-export default function ManagerChatbot() {
+export default function SmartAdvisor() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: 'היי! 👋 אני העוזר החכם שלך לניהול שכר ומשמרות. שאל אותי כל שאלה על הצוות, התקציב, או שעות העבודה.' }
+    { role: 'system', content: 'מערכת ניתוח הנתונים העסקית מוכנה. הזן שאילתה לניתוח שכר, תקציב או התייעלות משאבים.' }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -39,11 +39,11 @@ export default function ManagerChatbot() {
         forecastedBudget: forecastMonthlyPayroll(mockShifts, 40)
       };
 
-      const aiResponse = await askNemotron(userMessage, contextData);
-      setMessages(prev => [...prev, { role: 'assistant', content: aiResponse }]);
+      const analysisResponse = await processHeuristicAnalysis(userMessage, contextData);
+      setMessages(prev => [...prev, { role: 'system', content: analysisResponse }]);
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: 'assistant', content: 'מצטער, הייתה שגיאה בתקשורת. אנא נסה שוב.' }]);
+      setMessages(prev => [...prev, { role: 'system', content: 'שגיאה: לא ניתן היה לבצע עיבוד נתונים בענן. נסה שוב.' }]);
     } finally {
       setIsLoading(false);
     }
@@ -55,70 +55,71 @@ export default function ManagerChatbot() {
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
-          title="עוזר AI חכם"
+          title="מנוע ניתוח נתונים עסקי"
           style={{ 
             position: 'fixed', bottom: '90px', left: '20px', zIndex: 99999, 
             width: '56px', height: '56px', borderRadius: '18px', 
-            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+            background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
             color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-            boxShadow: '0 8px 24px rgba(99, 102, 241, 0.45)', cursor: 'pointer', border: 'none',
+            boxShadow: '0 8px 24px rgba(14, 165, 233, 0.45)', cursor: 'pointer', border: 'none',
             transition: 'transform 0.2s, box-shadow 0.2s'
           }}
-          onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 12px 30px rgba(99, 102, 241, 0.55)'; }}
-          onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(99, 102, 241, 0.45)'; }}
+          onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 12px 30px rgba(14, 165, 233, 0.55)'; }}
+          onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(14, 165, 233, 0.45)'; }}
         >
-          <Zap size={26} fill="white" />
+          <Activity size={26} color="white" />
         </button>
       )}
 
-      {/* Chat Window */}
+      {/* Analytics Window */}
       {isOpen && (
         <div style={{ 
           position: 'fixed', bottom: '90px', left: '20px', zIndex: 99999, 
-          width: '360px', height: '520px', 
-          background: '#0f0f14',
+          width: 'calc(100vw - 40px)', maxWidth: '360px', height: '520px', maxHeight: 'calc(100vh - 120px)',
+          background: '#ffffff',
           borderRadius: '24px', 
-          boxShadow: '0 30px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(139, 92, 246, 0.3)', 
+          boxShadow: '0 30px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0,0,0,0.05)', 
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          fontFamily: "'Rubik', sans-serif"
+          fontFamily: "'Rubik', sans-serif",
+          border: '1px solid #e2e8f0'
         }}>
           
           {/* Header */}
           <div style={{ 
             padding: '1rem 1.25rem', 
-            background: 'linear-gradient(135deg, #1a1a2e, #16213e)',
-            borderBottom: '1px solid rgba(139, 92, 246, 0.2)',
+            background: '#f8fafc',
+            borderBottom: '1px solid #e2e8f0',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <div style={{ 
                 width: 38, height: 38, borderRadius: '12px', 
-                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', 
+                background: 'linear-gradient(135deg, #0ea5e9, #2563eb)', 
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)'
+                boxShadow: '0 4px 12px rgba(14, 165, 233, 0.3)'
               }}>
-                <Zap size={20} fill="white" color="white" />
+                <Activity size={20} color="white" />
               </div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'white' }}>עוזר חכם לשכר ומשמרות</div>
-                <div style={{ fontSize: '0.7rem', color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />
-                  פעיל ומחובר
+                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>מנוע ניתוח נתונים (Data Engine)</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                  מסד נתונים מחובר
                 </div>
               </div>
             </div>
             <button 
               onClick={() => setIsOpen(false)} 
-              style={{ background: 'rgba(255,255,255,0.08)', border: 'none', color: '#94a3b8', width: 32, height: 32, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              style={{ background: 'transparent', border: 'none', color: '#94a3b8', width: 32, height: 32, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
             >
               <X size={16} />
             </button>
           </div>
 
-          {/* Messages Area */}
+          {/* Output Area */}
           <div style={{ 
             flex: 1, overflowY: 'auto', padding: '1rem', 
-            background: '#0f0f14',
+            background: '#ffffff',
             display: 'flex', flexDirection: 'column', gap: '0.75rem'
           }}>
             {messages.map((msg, idx) => (
@@ -127,13 +128,14 @@ export default function ManagerChatbot() {
                 padding: '0.75rem 1rem', 
                 borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                 background: msg.role === 'user' 
-                  ? 'linear-gradient(135deg, #6366f1, #8b5cf6)'
-                  : 'rgba(255, 255, 255, 0.06)',
-                border: msg.role === 'user' ? 'none' : '1px solid rgba(255,255,255,0.08)',
-                color: msg.role === 'user' ? 'white' : '#e2e8f0',
+                  ? '#f1f5f9'
+                  : 'white',
+                border: msg.role === 'user' ? 'none' : '1px solid #e2e8f0',
+                color: '#0f172a',
                 alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                boxShadow: msg.role === 'user' ? '0 4px 12px rgba(99, 102, 241, 0.3)' : 'none'
+                boxShadow: msg.role === 'user' ? 'none' : '0 2px 8px rgba(0,0,0,0.02)'
               }}>
+                {msg.role === 'system' && idx > 0 && <div style={{ fontSize: '0.65rem', color: '#64748b', marginBottom: '4px', fontWeight: 700 }}>פלט מערכת:</div>}
                 <p style={{ fontSize: '0.82rem', lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap', direction: 'rtl' }}>
                   {msg.content}
                 </p>
@@ -142,12 +144,12 @@ export default function ManagerChatbot() {
             {isLoading && (
               <div style={{ 
                 alignSelf: 'flex-start', padding: '0.75rem 1rem', 
-                background: 'rgba(255,255,255,0.06)', borderRadius: '18px 18px 18px 4px',
-                border: '1px solid rgba(255,255,255,0.08)',
+                background: 'white', borderRadius: '18px 18px 18px 4px',
+                border: '1px solid #e2e8f0',
                 display: 'flex', alignItems: 'center', gap: '0.5rem'
               }}>
-                <Loader2 size={14} style={{ color: '#8b5cf6', animation: 'spin 1s linear infinite' }} />
-                <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>חושב...</span>
+                <Loader2 size={14} style={{ color: '#0ea5e9', animation: 'spin 1s linear infinite' }} />
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>מעבד נתונים...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -158,8 +160,8 @@ export default function ManagerChatbot() {
             onSubmit={handleSend} 
             style={{ 
               padding: '0.85rem', 
-              background: '#16161e',
-              borderTop: '1px solid rgba(255,255,255,0.06)',
+              background: '#f8fafc',
+              borderTop: '1px solid #e2e8f0',
               display: 'flex', gap: '0.6rem', alignItems: 'center'
             }}
           >
@@ -167,16 +169,16 @@ export default function ManagerChatbot() {
               type="text" 
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="שאל כל שאלה על שכר ומשמרות..."
+              placeholder="הזן פרמטרים לחישוב שכר/משמרות..."
               style={{ 
                 flex: 1, 
-                background: 'rgba(255,255,255,0.06)', 
-                border: '1px solid rgba(255,255,255,0.1)', 
+                background: 'white', 
+                border: '1px solid #cbd5e1', 
                 borderRadius: '14px', 
                 padding: '0.7rem 1rem', 
                 fontSize: '0.82rem', 
                 outline: 'none', 
-                color: 'white',
+                color: '#0f172a',
                 fontFamily: 'inherit'
               }}
               dir="rtl"
@@ -185,7 +187,7 @@ export default function ManagerChatbot() {
               type="submit" 
               disabled={isLoading || !input.trim()}
               style={{ 
-                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', 
+                background: 'linear-gradient(135deg, #0ea5e9, #2563eb)', 
                 color: 'white', padding: '0.7rem', 
                 borderRadius: '12px', border: 'none', 
                 cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer', 

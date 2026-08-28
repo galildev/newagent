@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, DollarSign, Settings, Trash2, Edit, AlertTriangle, Check } from 'lucide-react';
 import { getAllRevenues, deleteRevenue, getAdminSettings, updateAdminSettings, getAllEmployees, getAllShifts, updateEmployee } from '../../services/firebaseService';
+import SmartAdvisor from '../../components/SmartAdvisor';
 import { calculateMonthly } from '../../utils/salaryCalculator';
-import ManagerChatbot from '../../components/ManagerChatbot';
 
 export default function BusinessManagement() {
   const [revenues, setRevenues] = useState([]);
@@ -466,6 +466,8 @@ export default function BusinessManagement() {
 
         </div>
       </div>
+      {/* Smart Algorithmic Data Engine */}
+      <SmartAdvisor />
     </div>
   );
 }

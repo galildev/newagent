@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, AlertTriangle, TrendingDown, TrendingUp, Clock, Check, X, UserPlus, Fingerprint, Calendar, Settings, PieChart, DollarSign, Activity, Mail, Trash2, FileText, Upload } from 'lucide-react';
 import { generateSchedule } from '../../utils/shiftSchedulerAlgorithm';
 import { forecastMonthlyPayroll, calculateShiftROI } from '../../utils/businessIntelligence';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, PieChart as RePieChart, Pie, Cell } from 'recharts';
-import ManagerChatbot from '../../components/ManagerChatbot';
+import SmartAdvisor from '../../components/SmartAdvisor';
 import PayslipRenderer from '../../components/PayslipRenderer';
 import { getAllEmployees, getEmployeesByBusiness, getBusinessById, addEmployee, updateEmployee, removeEmployee, addEmployeeDocument, removeEmployeeDocument, getAllShifts, addRevenue, getAllRevenues, removeShift, updateShift, getLeaveRequests, updateLeaveRequestStatus, addShift, getPensionRequests, updatePensionRequestStatus } from '../../services/firebaseService';
 import { useAppContext } from '../../context/AppContext';
@@ -1082,6 +1081,8 @@ export default function ManagerDashboard() {
           </div>
         </div>
       )}
+      {/* Smart Algorithmic Data Engine */}
+      <SmartAdvisor />
     </div>
   );
 }

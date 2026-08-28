@@ -22,6 +22,7 @@ import IndependentLayout from './components/IndependentLayout';
 import IndependentDashboard from './pages/Independent/IndependentDashboard';
 import IndependentSettings from './pages/Independent/IndependentSettings';
 import IndependentShifts from './pages/Independent/IndependentShifts';
+import { fetchAndCacheShabbatTimes } from './services/shabbatService';
 import './index.css';
 
 // A simple bottom navigation for the mobile view

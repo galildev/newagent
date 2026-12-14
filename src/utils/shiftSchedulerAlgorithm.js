@@ -1,147 +1,209 @@
+// מייבאים פונקציה לחישוב הפרש שעות בין שני זמנים מספריית date-fns
 import { differenceInHours } from 'date-fns';
 
-/**
- * AI Shift Manager (מנהל משמרות חכם) - 40-Year Expert Edition
- * 
- * Replaces the human shift manager by automatically scheduling employees 
- * based on Israeli Labor Laws and business constraints.
- */
-
+// מינימום שעות מנוחה חובה בין שתי משמרות לפי חוק העבודה בישראל
 const MIN_REST_HOURS = 8;
+// תקרת שעות עבודה שבועיות רגילות לפני שנכנסים לשעות נוספות
 const MAX_WEEKLY_HOURS = 42;
 
-/**
- * Validates if an employee can take a specific shift based on legal constraints.
- */
-function isLegallyAllowed(employee, shift, currentSchedule) {
-  const employeeShifts = currentSchedule.filter(s => s.employeeId === employee.id);
-  
-  // 1. Calculate hours (We no longer block >42 hours here, because it's handled by the penalty score. Overtime is legal!)
-  const shiftDuration = differenceInHours(new Date(shift.end), new Date(shift.start));
-  const currentWeeklyHours = employeeShifts.reduce((total, s) => {
-    return total + differenceInHours(new Date(s.end), new Date(s.start));
-  }, 0);
+// פונקציית עזר שבודקת האם משמרת נחשבת משמרת לילה (מתחילה מ-22:00 או מסתיימת עד 06:00)
+function checkIsNightShift(shift) {
+  // שולפים את שעת ההתחלה ושעת הסיום של המשמרת
+  const startHour = new Date(shift.start).getHours();
+  const endHour = new Date(shift.end).getHours();
+  // מחזירים אמת אם זו משמרת לילה
+  return startHour >= 22 || endHour <= 6;
+}
 
-  // 2. Check 8-hour rest between shifts
-  for (const scheduledShift of employeeShifts) {
-    const hoursBetween = Math.abs(differenceInHours(new Date(shift.start), new Date(scheduledShift.end)));
-    const hoursBetweenReverse = Math.abs(differenceInHours(new Date(scheduledShift.start), new Date(shift.end)));
-    
-    // If the shifts overlap or have less than 8 hours gap
-    if (
-        (new Date(shift.start) < new Date(scheduledShift.end) && new Date(shift.end) > new Date(scheduledShift.start)) || 
-        Math.min(hoursBetween, hoursBetweenReverse) < MIN_REST_HOURS
-    ) {
+// פונקציית עזר שבודקת האם מותר חוקית לשבץ עובד למשמרת מסוימת ביחס לסידור הקיים
+function isLegallyAllowed(employee, shift, currentSchedule) {
+  // אוספים את כל המשמרות שאליהן העובד כבר שובץ השבוע
+  const employeeShifts = [];
+  for (let i = 0; i < currentSchedule.length; i++) {
+    if (currentSchedule[i].employeeId === employee.id) {
+      employeeShifts.push(currentSchedule[i]);
+    }
+  }
+
+  // 1. מחשבים את משך המשמרת המועמדת ואת סך השעות הנוכחי (לא חוסמים מעל 42 שעות כי שעות נוספות חוקיות ומטופלות בניקוד)
+  const shiftDuration = differenceInHours(new Date(shift.end), new Date(shift.start));
+  let currentWeeklyHours = 0;
+  for (let i = 0; i < employeeShifts.length; i++) {
+    const s = employeeShifts[i];
+    currentWeeklyHours += differenceInHours(new Date(s.end), new Date(s.start));
+  }
+
+  // שומרים את אובייקטי התאריך של המשמרת החדשה כדי להשוות מול המשמרות הקיימות
+  const newShiftStart = new Date(shift.start);
+  const newShiftEnd = new Date(shift.end);
+
+  // 2. בודקים שאין חפיפה ויש לפחות 8 שעות מנוחה בין המשמרת החדשה לכל משמרת קיימת של העובד
+  for (let i = 0; i < employeeShifts.length; i++) {
+    const scheduledShift = employeeShifts[i];
+    const existingStart = new Date(scheduledShift.start);
+    const existingEnd = new Date(scheduledShift.end);
+
+    // מחשבים את הרווח בשעות בשני הכיוונים (לפני ואחרי המשמרת הקיימת)
+    const hoursBetween = Math.abs(differenceInHours(newShiftStart, existingEnd));
+    const hoursBetweenReverse = Math.abs(differenceInHours(existingStart, newShiftEnd));
+    // בודקים אם שתי המשמרות חופפות זו לזו בזמן
+    const isOverlapping = newShiftStart < existingEnd && newShiftEnd > existingStart;
+    // לוקחים את המרווח הקטן מבין שני הכיוונים
+    const minGap = Math.min(hoursBetween, hoursBetweenReverse);
+
+    // אם יש חפיפה או פחות מ-8 שעות מנוחה, אסור לשבץ את העובד למשמרת הזו
+    if (isOverlapping || minGap < MIN_REST_HOURS) {
       return false;
     }
   }
 
-  // 3. Night Shift rules (Prevent too many night shifts - simplified to max 3 per week)
-  const isNightShift = new Date(shift.start).getHours() >= 22 || new Date(shift.end).getHours() <= 6;
+  // 3. חוקי משמרות לילה: מונעים שיבוץ ליותר מ-3 משמרות לילה באותו שבוע
+  const isNightShift = checkIsNightShift(shift);
   if (isNightShift) {
-    const nightShiftsCount = employeeShifts.filter(s => {
-       return new Date(s.start).getHours() >= 22 || new Date(s.end).getHours() <= 6;
-    }).length;
-    
+    // סופרים כמה משמרות לילה כבר שובצו לעובד הזה השבוע
+    let nightShiftsCount = 0;
+    for (let i = 0; i < employeeShifts.length; i++) {
+      if (checkIsNightShift(employeeShifts[i])) {
+        nightShiftsCount++;
+      }
+    }
+
+    // אם העובד כבר הגיע ל-3 משמרות לילה לא משבצים אותו לעוד אחת
     if (nightShiftsCount >= 3) {
-       return false;
+      return false;
     }
   }
 
+  // אם כל הבדיקות החוקיות עברו בהצלחה, מותר לשבץ את העובד
   return true;
 }
 
-/**
- * Auto-Schedules shifts for a given week using a Scoring Model (Machine Learning approach).
- * 
- * @param {Array} shifts - Array of shift objects { id, start, end, requiredRole }
- * @param {Array} employees - Array of employee objects { id, role, availability: [shiftIds], maxHours, employmentType, baseRate }
- * @returns {Object} { scheduledShifts, unassignedShifts }
- */
-export function generateSchedule(shifts, employees) {
-  let scheduledShifts = [];
-  let unassignedShifts = [];
-  
-  // Track hours to ensure fairness and prevent overtime
-  let employeeHours = {};
-  employees.forEach(e => employeeHours[e.id] = 0);
+// פונקציית עזר שסופרת כמה עובדים זמינים למשמרת ספציפית
+function countAvailableEmployeesForShift(shift, employees) {
+  let count = 0;
+  for (let i = 0; i < employees.length; i++) {
+    const emp = employees[i];
+    if (emp.availability && emp.availability.includes(shift.id)) {
+      count++;
+    }
+  }
+  return count;
+}
 
-  // Sort shifts by "difficulty" to fill (e.g., weekends/nights first, or shifts with least available employees)
+// פונקציה מרכזית שמייצרת סידור עבודה אוטומטי לשבוע לפי חוקי עבודה ומודל ניקוד חכם
+export function generateSchedule(shifts, employees) {
+  // מערך למשמרות שהצלחנו לשבץ בהן עובד
+  let scheduledShifts = [];
+  // מערך למשמרות שלא נמצא להן עובד מתאים או חוקי
+  let unassignedShifts = [];
+
+  // אובייקט מעקב אחרי כמות השעות שכל עובד קיבל עד כה כדי לשמור על הוגנות
+  let employeeHours = {};
+  for (let i = 0; i < employees.length; i++) {
+    employeeHours[employees[i].id] = 0;
+  }
+
+  // מעתיקים את מערך המשמרות וממיינים אותו כך שהמשמרות שהכי קשה לאייש (הכי מעט זמינים) ישובצו קודם
   const sortedShifts = [...shifts].sort((a, b) => {
-    const aAvailable = employees.filter(e => e.availability?.includes(a.id)).length;
-    const bAvailable = employees.filter(e => e.availability?.includes(b.id)).length;
-    return aAvailable - bAvailable; // Ascending, hardest to fill first
+    const aAvailable = countAvailableEmployeesForShift(a, employees);
+    const bAvailable = countAvailableEmployeesForShift(b, employees);
+    return aAvailable - bAvailable;
   });
 
-  for (const shift of sortedShifts) {
-    // Find all employees available for this shift
-    let availableEmployees = employees.filter(e => 
-      e.availability?.includes(shift.id) && 
-      (e.role === shift.requiredRole || !shift.requiredRole)
-    );
+  // עוברים על כל משמרת לפי סדר הקושי לאיוש
+  for (let i = 0; i < sortedShifts.length; i++) {
+    const shift = sortedShifts[i];
 
-    // Filter out those not legally allowed (e.g. not enough rest, exceeding absolute max hours)
-    let legalEmployees = availableEmployees.filter(e => isLegallyAllowed(e, shift, scheduledShifts));
+    // מוצאים את כל העובדים שזמינים למשמרת הזו וגם מתאימים לתפקיד הנדרש
+    const availableEmployees = [];
+    for (let j = 0; j < employees.length; j++) {
+      const emp = employees[j];
+      const isAvailable = emp.availability && emp.availability.includes(shift.id);
+      const matchesRole = !shift.requiredRole || emp.role === shift.requiredRole;
+      if (isAvailable && matchesRole) {
+        availableEmployees.push(emp);
+      }
+    }
 
+    // מסננים מתוך העובדים הזמינים רק את אלה שמותר חוקית לשבץ אותם למשמרת
+    const legalEmployees = [];
+    for (let j = 0; j < availableEmployees.length; j++) {
+      const emp = availableEmployees[j];
+      if (isLegallyAllowed(emp, shift, scheduledShifts)) {
+        legalEmployees.push(emp);
+      }
+    }
+
+    // אם אין אף עובד חוקי פנוי למשמרת, מעבירים אותה לרשימת המשמרות הלא משובצות
     if (legalEmployees.length === 0) {
       unassignedShifts.push(shift);
       continue;
     }
 
-    // SCORING ALGORITHM: Evaluate each legal candidate
-    legalEmployees.forEach(emp => {
-      let score = 100; // Base score
-      
+    // מחשבים את משך המשמרת בשעות פעם אחת לפני שלב הניקוד
+    const shiftDuration = differenceInHours(new Date(shift.end), new Date(shift.start));
+
+    // אלגוריתם הניקוד: נותנים לכל מועמד חוקי ציון לפי עלות, מניעת שעות נוספות והוגנות
+    for (let j = 0; j < legalEmployees.length; j++) {
+      const emp = legalEmployees[j];
+      // מתחילים מציון בסיס של 100 נקודות
+      let score = 100;
+
+      // בודקים אם העובד הוא עובד גלובלי
       const isGlobal = emp.employmentType === 'global' || emp.employmentType === 'global_full' || emp.employmentType === 'global_part';
+      // שולפים כמה שעות העובד כבר קיבל השבוע
       const currentHours = employeeHours[emp.id];
-      const shiftDuration = differenceInHours(new Date(shift.end), new Date(shift.start));
+      // מחשבים כמה שעות יהיו לו אם יקבל גם את המשמרת הזו
       const projectedHours = currentHours + shiftDuration;
-      
-      // 1. Cost Optimization: Global employees cost 0 extra per shift, so they get a massive boost
+
+      // 1. אופטימיזציית עלויות: עובד גלובלי לא עולה תוספת למשמרת ולכן מקבל בונוס גבוה בניקוד
       if (isGlobal) {
         score += 80;
       } else {
-        // Hourly employees: Lower base rate = higher score (save money)
-        // Assume standard base rates are between 30 and 100
-        const rateFactor = Math.max(0, 100 - (emp.baseRate || 40));
-        score += rateFactor; 
+        // לעובד שעתי: ככל שהתעריף השעתי נמוך יותר כך העסק חוסך יותר והניקוד גבוה יותר
+        const baseRate = emp.baseRate || 40;
+        const rateFactor = Math.max(0, 100 - baseRate);
+        score += rateFactor;
       }
 
-      // 2. Overtime Avoidance (Budget Guard)
-      // If adding this shift puts them over 42 hours (or even close, like > 40), severely penalize
+      // 2. הגנת תקציב ומניעת שעות נוספות: קנס כבד אם המשמרת מעבירה את העובד מעל 42 שעות שבועיות
       if (projectedHours > MAX_WEEKLY_HOURS) {
-        score -= 200; // Huge penalty
+        score -= 200;
       } else if (projectedHours >= 40) {
-        score -= 50; // Approaching overtime
+        // קנס מתון יותר כשהעובד מתקרב לתקרת השעות
+        score -= 50;
       }
 
-      // 3. Fairness / Burnout Prevention
-      // Deduct points based on how many hours they already have (spread the wealth among hourly)
-      score -= (currentHours * 2); 
-      
-      // 4. Temporary workers
+      // 3. הוגנות ומניעת שחיקה: מורידים ניקוד ככל שלעובד כבר יש יותר שעות השבוע כדי לפזר משמרות
+      score -= (currentHours * 2);
+
+      // 4. העדפת עובדים קבועים על פני עובדים זמניים במידת האפשר
       if (emp.employmentType === 'temporary') {
-         score -= 20; // Prefer regular employees over temps if possible
+        score -= 20;
       }
 
+      // שומרים את הציון המחושב על אובייקט העובד לצורך המיון
       emp.currentScore = score;
-    });
+    }
 
-    // Sort by score descending (highest score first)
+    // ממיינים את המועמדים מהציון הגבוה ביותר לנמוך ביותר
     legalEmployees.sort((a, b) => b.currentScore - a.currentScore);
 
-    // Assign the best candidate (highest score)
+    // בוחרים את המועמד עם הציון הגבוה ביותר במקום הראשון
     const selectedEmployee = legalEmployees[0];
-    
+
+    // מוסיפים את המשמרת המשובצת עם פרטי העובד שנבחר
     scheduledShifts.push({
       ...shift,
       employeeId: selectedEmployee.id,
       employeeName: selectedEmployee.name
     });
 
-    employeeHours[selectedEmployee.id] += differenceInHours(new Date(shift.end), new Date(shift.start));
+    // מעדכנים את צבירת השעות השבועית של העובד שנבחר
+    employeeHours[selectedEmployee.id] += shiftDuration;
   }
 
+  // מחזירים את הסידור הסופי, את המשמרות שנותרו ללא שיבוץ ואת פירוט השעות לכל עובד
   return {
     scheduledShifts,
     unassignedShifts,

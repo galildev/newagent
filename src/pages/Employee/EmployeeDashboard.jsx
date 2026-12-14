@@ -1,14 +1,48 @@
+// ייבוא ריאקט והוקים לניהול סטייט והאזנה לשינויים
 import React, { useState, useEffect } from 'react';
+// ייבוא הקונטקסט הכללי כדי לגשת למשמרות, לפונקציות עריכה, להגדרות ולמשתמש המחובר
 import { useAppContext } from '../../context/AppContext';
+// ייבוא מחשבון השכר החודשי לחישוב ברוטו, נטו, ניכויים והתראות שכר
 import { calculateMonthly } from '../../utils/salaryCalculator';
-import { AlertCircle, Calendar, Trash2, TrendingUp, DollarSign, Clock, Play, Square, AlertTriangle, ChevronDown, Zap, Moon, Sun, Star, CalendarDays, LogOut, User, Umbrella, Stethoscope, Upload, X, Printer } from 'lucide-react';
+// ייבוא אייקונים מ-lucide-react עבור הכרטיסים, הכפתורים והמודאלים בלוח העובד
+import { AlertCircle, Calendar, Trash2, TrendingUp, DollarSign, Clock, Play, Square, AlertTriangle, ChevronDown, Zap, Moon, Sun, Star, CalendarDays, LogOut, User, Umbrella, Stethoscope, Upload, X } from 'lucide-react';
+// ייבוא פונקציית format לעיצוב תאריכים ושעות
 import { format } from 'date-fns';
+// ייבוא הוק ניווט של React Router להעברה לעמוד ההתחברות בהתנתקות
 import { useNavigate } from 'react-router-dom';
+// ייבוא שירותי פיירבייס להתנתקות, הגשת בקשת חופשה/מחלה והגשת בקשת פנסיה
 import { logoutUser, submitLeaveRequest, submitPensionRequest } from '../../services/firebaseService';
-import PayslipRenderer from '../../components/PayslipRenderer';
 
-// ─── STYLE CONSTANTS ────────────────────────────────────────────
+// שמות ימי השבוע בעברית עבור תצוגת סידור העבודה השבועי
+const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+
+// פונקציית עזר להמרת תאריך ISO לפורמט של שדה datetime-local בזמן המקומי
+function formatDateForInput(isoValue) {
+  // אם אין תאריך, מחזירים מחרוזת ריקה
+  if (!isoValue) {
+    return '';
+  }
+  // יוצרים אובייקט תאריך ומקזזים את הפרש אזור הזמן כדי לקבל שעה מקומית מדויקת
+  const dateObj = new Date(isoValue);
+  const localTimestamp = dateObj.getTime() - dateObj.getTimezoneOffset() * 60000;
+  // חותכים ל-16 התווים הראשונים (YYYY-MM-DDTHH:mm)
+  return new Date(localTimestamp).toISOString().slice(0, 16);
+}
+
+// פונקציית עזר שמחזירה את האייקון המתאים לסוג המשמרת (שבת, לילה או יום רגיל)
+function getShiftTypeIcon(shift) {
+  if (shift.isShabbat) {
+    return <Star size={18} />;
+  } else if (shift.isNightShift) {
+    return <Moon size={18} />;
+  } else {
+    return <Sun size={18} />;
+  }
+}
+
+// ─── קבועי עיצוב מרוכזים לכל חלקי הדאשבורד של העובד ──────────────
 const S = {
+  // מעטפת העמוד הראשית עם רוחב מותאם למובייל וריווח תחתון לתפריט הניווט
   page: {
     padding: '1rem 1rem 7rem 1rem',
     maxWidth: '520px',
@@ -16,7 +50,7 @@ const S = {
     minHeight: '100vh',
   },
 
-  // Header
+  // עיצוב הכותרת העליונה והאווטאר של העובד
   headerWrap: {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: '1.5rem', padding: '0.25rem 0',
@@ -31,7 +65,7 @@ const S = {
     boxShadow: '0 4px 14px rgba(99, 102, 241, 0.35)',
   },
 
-  // Live Clock — idle
+  // עיצוב שעון הנוכחות במצב המתנה (כשאין משמרת פעילה)
   clockIdle: {
     background: 'linear-gradient(160deg, #f0fdf4, #ecfdf5)',
     border: '1px solid #bbf7d0',
@@ -58,7 +92,7 @@ const S = {
     fontFamily: "'Rubik', sans-serif",
   },
 
-  // Live Clock — active
+  // עיצוב שעון הנוכחות במצב פעיל (כשהעובד כרגע במשמרת)
   clockActive: {
     background: 'linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
     borderRadius: '20px',
@@ -104,7 +138,7 @@ const S = {
     fontFamily: "'Rubik', sans-serif",
   },
 
-  // Salary hero card
+  // עיצוב כרטיס סיכום השכר החודשי
   salaryCard: {
     background: 'linear-gradient(160deg, #ffffff 0%, #f8fafc 100%)',
     borderRadius: '20px',
@@ -138,7 +172,7 @@ const S = {
     fontSize: '0.75rem', fontWeight: 600,
   }),
 
-  // Deductions mini-table
+  // עיצוב טבלת פירוט הניכויים (מס הכנסה, ביטוח לאומי ופנסיה)
   deductionsWrap: {
     background: '#f8fafc', borderRadius: '12px',
     padding: '0.75rem 1rem', textAlign: 'right',
@@ -148,7 +182,7 @@ const S = {
   deductRow: { display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' },
   deductVal: { fontWeight: 700, color: '#ef4444' },
 
-  // AI Alerts
+  // עיצוב כרטיס התראות AI Guard על כסף חסר בשכר
   alertCard: {
     background: 'linear-gradient(135deg, #fef2f2, #fff1f2)',
     borderRadius: '16px', padding: '1rem 1.25rem',
@@ -158,7 +192,7 @@ const S = {
   alertHeader: { display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#dc2626', fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.5rem' },
   alertItem: { background: 'white', padding: '0.75rem', borderRadius: '10px', marginTop: '0.5rem', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
 
-  // Manager shortcut
+  // עיצוב כפתור קיצור דרך לפורטל המנהלים
   managerLink: {
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
     padding: '0.75rem', marginBottom: '1.25rem',
@@ -168,10 +202,10 @@ const S = {
     boxShadow: '0 4px 14px rgba(79, 70, 229, 0.3)',
   },
 
-  // Section header
+  // עיצוב כותרת אזור פירוט המשמרות
   sectionTitle: { fontSize: '1rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' },
 
-  // Shift card
+  // עיצוב כרטיס משמרת בודדת ברשימה
   shiftCard: (isPending) => ({
     background: isPending ? '#fffbeb' : 'white',
     borderRadius: '16px',
@@ -218,7 +252,7 @@ const S = {
     marginBottom: '0.5rem',
   },
 
-  // Empty state
+  // עיצוב תצוגה כשאין משמרות בחודש הנוכחי
   emptyState: {
     textAlign: 'center', padding: '2.5rem 1rem',
     background: 'white', borderRadius: '16px',
@@ -226,7 +260,7 @@ const S = {
     fontSize: '0.9rem',
   },
 
-  // Forgot modal
+  // עיצוב המודאלים (שכחתי לצאת, חופש/מחלה, פנסיה ועריכת משמרת)
   modalOverlay: {
     position: 'fixed', inset: 0, zIndex: 1000,
     background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)',
@@ -263,41 +297,44 @@ const S = {
   },
 };
 
-// ─── COMPONENT ──────────────────────────────────────────────────
+// ─── קומפוננטת לוח הבקרה הראשי של העובד ─────────────────────────
 export default function EmployeeDashboard() {
+  // שולפים מהקונטקסט את המשמרות, פונקציות ניהול המשמרות, ההגדרות והמשתמש המחובר
   const { shifts, addShift, editShift, deleteShift, settings, currentUser } = useAppContext();
+  // הוק לניווט בין דפים
   const navigate = useNavigate();
 
-  // Profile
+  // האם תפריט הפרופיל (עם כפתור ההתנתקות) פתוח כרגע
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  // Active shift states
-  const activeShift = shifts?.find(s => !s.end || s.isActive);
+  // מחפשים האם קיימת לעובד משמרת פעילה שעדיין לא נסגרה
+  const activeShift = shifts?.find((s) => !s.end || s.isActive);
+  // טקסט הטיימר שרץ בזמן אמת (HH:MM:SS) כשהעובד במשמרת
   const [liveDuration, setLiveDuration] = useState('');
-  
-  // Salary
+
+  // תוצאות חישוב השכר החודשי (ברוטו, נטו, ניכויים, שעות, משמרות מעובדות והתראות)
   const [salaryData, setSalaryData] = useState(null);
-  
-  // Forgot out
+
+  // מצב המודאל למקרה שהעובד שכח לצאת מהמשמרת והזמן שהוא מזין ידנית
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [manualEndTime, setManualEndTime] = useState('16:00');
 
-  // Leave Requests
+  // מצבי מודאל הגשת בקשת חופשה או דיווח מחלה (כולל צירוף אישור רפואי ב-Base64)
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveDate, setLeaveDate] = useState('');
   const [leaveType, setLeaveType] = useState('vacation');
   const [leaveNote, setLeaveNote] = useState('');
-  const [leaveDoc, setLeaveDoc] = useState(''); // Base64 string for sick leave document
+  const [leaveDoc, setLeaveDoc] = useState('');
   const [isSubmittingLeave, setIsSubmittingLeave] = useState(false);
 
-  // Pension Requests
+  // מצבי מודאל בחירת קרן פנסיה ובדיקת ותק לזכאות לפנסיה
   const [showPensionModal, setShowPensionModal] = useState(false);
   const [selectedFund, setSelectedFund] = useState('');
   const [isSubmittingPension, setIsSubmittingPension] = useState(false);
   const [monthsSeniority, setMonthsSeniority] = useState(0);
   const [isPensionEligiblePrompt, setIsPensionEligiblePrompt] = useState(false);
 
-  // Edit Shift (Independent Employees)
+  // מצבי מודאל עריכת משמרת (זמין לעובדים עצמאיים במעקב אישי)
   const [showEditShiftModal, setShowEditShiftModal] = useState(false);
   const [editingShiftId, setEditingShiftId] = useState(null);
   const [editShiftStart, setEditShiftStart] = useState('');
@@ -305,15 +342,19 @@ export default function EmployeeDashboard() {
   const [editShiftBreak, setEditShiftBreak] = useState(0);
   const [editShiftBonus, setEditShiftBonus] = useState(0);
 
+  // בודקים כמה חודשי ותק יש לעובד כדי לדעת אם כבר מגיעה לו פנסיה לפי חוק
   useEffect(() => {
     if (currentUser?.startDate) {
       const start = new Date(currentUser.startDate);
       const now = new Date();
+      // מחשבים הפרש חודשים בין תאריך תחילת העבודה לחודש הנוכחי
       const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
       setMonthsSeniority(months);
-      
+
+      // אם יש לעובד קרן קיימת מגיעה לו הפרשה אחרי 3 חודשים, אחרת אחרי 6 חודשים
       const requiredMonths = currentUser.hasExistingPension ? 3 : 6;
-      // Prompt 1 month before requirement (or after) if no pension is active
+
+      // מציגים התראה חודש לפני הזכאות (או אחריה) כל עוד אין פנסיה פעילה ולא נשלחה בקשה
       if (months >= requiredMonths - 1 && !currentUser.pensionActive && !currentUser.pensionRequestSubmitted) {
         setIsPensionEligiblePrompt(true);
       } else {
@@ -322,14 +363,13 @@ export default function EmployeeDashboard() {
     }
   }, [currentUser]);
 
-  const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-
+  // פונקציה שמחשבת את 7 התאריכים של השבוע הנוכחי (מיום ראשון עד שבת)
   const getWeeklyDates = () => {
     const today = new Date();
     const currentDay = today.getDay();
     const sunday = new Date(today);
     sunday.setDate(today.getDate() - currentDay);
-    
+
     const week = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(sunday);
@@ -338,26 +378,35 @@ export default function EmployeeDashboard() {
     }
     return week;
   };
+  // שומרים את 7 ימי השבוע הנוכחי לתצוגת הלו"ז השבועי
   const currentWeekDays = getWeeklyDates();
 
-  // Live timer
+  // מפעילים שעון עצר חי שמתעדכן כל שנייה כל עוד יש משמרת פעילה
   useEffect(() => {
     let interval;
     if (activeShift) {
+      // פונקציה שמחשבת כמה שעות, דקות ושניות עברו מתחילת המשמרת
       const tick = () => {
         const start = new Date(activeShift.start);
         const diff = Date.now() - start.getTime();
         const h = Math.floor(diff / 3600000);
         const m = Math.floor((diff / 60000) % 60);
         const s = Math.floor((diff / 1000) % 60);
-        setLiveDuration(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`);
+        // מרפדים כל מספר באפס מוביל כדי לקבל פורמט HH:MM:SS
+        const hh = String(h).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        const ss = String(s).padStart(2, '0');
+        setLiveDuration(`${hh}:${mm}:${ss}`);
       };
+      // מעדכנים מיד ואז כל 1000 אלפיות שנייה
       tick();
       interval = setInterval(tick, 1000);
     }
+    // מנקים את האינטרוול כשהקומפוננטה יורדת או כשהמשמרת מסתיימת
     return () => clearInterval(interval);
   }, [activeShift]);
 
+  // מנתק את המשתמש מפיירבייס, מנקה את הזיכרון המקומי ומעביר למסך ההתחברות
   const handleLogout = async () => {
     try {
       await logoutUser();
@@ -368,37 +417,56 @@ export default function EmployeeDashboard() {
     }
   };
 
-  const handlePunchIn = () => addShift(new Date().toISOString(), null);
+  // מחתים כניסה חדשה למשמרת בזמן הנוכחי
+  const handlePunchIn = () => {
+    addShift(new Date().toISOString(), null);
+  };
 
+  // מסיים את המשמרת הפעילה בזמן הנוכחי (יציאה חיה)
   const handlePunchOutLive = () => {
-    if (!activeShift) return;
+    if (!activeShift) {
+      return;
+    }
     editShift(activeShift.id, { end: new Date().toISOString(), isActive: false });
   };
 
+  // סוגר משמרת פעילה לפי שעת סיום שהעובד הזין בדיעבד ("שכחתי לצאת")
   const handleForgotClockOutSubmit = (e) => {
     e.preventDefault();
-    if (!activeShift) return;
+    if (!activeShift) {
+      return;
+    }
+
+    // מרכיבים חותמת זמן של תאריך תחילת המשמרת יחד עם שעת הסיום הידנית
     const startDate = new Date(activeShift.start);
     const dateString = format(startDate, 'yyyy-MM-dd');
     const manualEndISO = new Date(`${dateString}T${manualEndTime}:00`).toISOString();
-    
+
+    // לעובד עצמאי המשמרת מאושרת אוטומטית, ולעובד בעסק עוברת לאישור מנהל
     const isIndependent = currentUser?.role === 'independent';
-    
+
     editShift(activeShift.id, {
-      end: manualEndISO, isActive: false,
+      end: manualEndISO,
+      isActive: false,
       status: isIndependent ? 'approved' : 'pending_approval',
       flagReason: isIndependent ? '' : 'הוזן בדיעבד על ידי העובד (שכח לצאת)'
     });
+    // סוגרים את המודאל לאחר השמירה
     setShowForgotModal(false);
   };
 
+  // שומר עריכה ידנית של משמרת (שעות, הפסקה ובונוס) עבור עובדים עצמאיים
   const handleEditShiftSubmit = (e) => {
     e.preventDefault();
-    if (!editingShiftId) return;
-    
+    if (!editingShiftId) {
+      return;
+    }
+
+    // ממירים את שעות ההתחלה והסיום לפורמט ISO מלא
     const startISO = new Date(editShiftStart).toISOString();
     const endISO = new Date(editShiftEnd).toISOString();
-    
+
+    // מעדכנים את המשמרת במסד הנתונים
     editShift(editingShiftId, {
       start: startISO,
       end: endISO,
@@ -410,35 +478,46 @@ export default function EmployeeDashboard() {
     setShowEditShiftModal(false);
   };
 
+  // פותח את מודאל עריכת המשמרת וממלא בו את הנתונים הקיימים שלה
   const openEditShift = (shift) => {
     setEditingShiftId(shift.id);
-    const formatDate = (iso) => {
-      if (!iso) return '';
-      const d = new Date(iso);
-      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    };
-    setEditShiftStart(formatDate(shift.start));
-    setEditShiftEnd(shift.end ? formatDate(shift.end) : formatDate(new Date()));
+    setEditShiftStart(formatDateForInput(shift.start));
+    // אם אין שעת סיום, שמים כברירת מחדל את הזמן הנוכחי
+    const endValue = shift.end ? formatDateForInput(shift.end) : formatDateForInput(new Date());
+    setEditShiftEnd(endValue);
     setEditShiftBreak(shift.breakMinutes || 0);
     setEditShiftBonus(shift.bonusAmount || 0);
     setShowEditShiftModal(true);
   };
 
+  // ממיר קובץ אישור מחלה שהעובד העלה למחרוזת Base64 לשמירה בבקשה
   const handleDocUpload = (e) => {
     const file = e.target.files[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = (event) => setLeaveDoc(event.target.result);
+    reader.onload = (event) => {
+      setLeaveDoc(event.target.result);
+    };
     reader.readAsDataURL(file);
   };
 
+  // שולח בקשת חופשה או דיווח מחלה למנהל בפיירבייס
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
-    if (!leaveDate) return alert('נא לבחור תאריך');
-    if (leaveType === 'sick' && !leaveDoc) return alert('חובה לצרף אישור מחלה מהרופא');
-    
+    // מוודאים שנבחר תאריך היעדרות
+    if (!leaveDate) {
+      return alert('נא לבחור תאריך');
+    }
+    // בדיווח מחלה חובה לצרף מסמך רפואי
+    if (leaveType === 'sick' && !leaveDoc) {
+      return alert('חובה לצרף אישור מחלה מהרופא');
+    }
+
     setIsSubmittingLeave(true);
     try {
+      // שומרים את הבקשה בפיירבייס בסטטוס ממתין לאישור
       await submitLeaveRequest({
         employeeEmail: currentUser.email,
         employeeName: currentUser.name,
@@ -446,9 +525,10 @@ export default function EmployeeDashboard() {
         type: leaveType,
         note: leaveNote,
         document: leaveDoc,
-        status: 'pending' // pending, approved, rejected
+        status: 'pending'
       });
       alert('בקשת ההיעדרות נשלחה בהצלחה למנהל');
+      // סוגרים את המודאל ומאפסים את השדות
       setShowLeaveModal(false);
       setLeaveDate('');
       setLeaveNote('');
@@ -460,11 +540,16 @@ export default function EmployeeDashboard() {
     setIsSubmittingLeave(false);
   };
 
+  // שולח למנהל את בחירת קרן הפנסיה של העובד
   const handlePensionSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedFund) return alert('נא לבחור קרן פנסיה');
+    if (!selectedFund) {
+      return alert('נא לבחור קרן פנסיה');
+    }
+
     setIsSubmittingPension(true);
     try {
+      // שולחים את בקשת פתיחת קרן הפנסיה למנהל
       await submitPensionRequest({
         employeeEmail: currentUser.email,
         employeeName: currentUser.name || settings?.name,
@@ -474,9 +559,9 @@ export default function EmployeeDashboard() {
         status: 'pending'
       });
       alert('הבקשה נשלחה בהצלחה למנהל. נעדכן אותך כשהקרן תיפתח.');
+      // סוגרים את המודאל ומסתירים את באנר התזכורת
       setShowPensionModal(false);
       setIsPensionEligiblePrompt(false);
-      // Ideally we would update currentUser.pensionRequestSubmitted = true here to hide it persistently
     } catch (err) {
       console.error(err);
       alert('שגיאה בשליחת הבקשה');
@@ -484,52 +569,102 @@ export default function EmployeeDashboard() {
     setIsSubmittingPension(false);
   };
 
-  // Salary calculation
+  // חישוב שכר חודשי עבור החודש הנוכחי בלבד (מסנן רק משמרות שהסתיימו בחודש ובשנה הנוכחיים)
   useEffect(() => {
-    const completedShifts = (shifts || []).filter(s => s.end && !s.isActive);
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    // מסננים רק משמרות שהסתיימו ושייכות לחודש הנוכחי
+    const allShifts = shifts || [];
+    const completedShifts = allShifts.filter((s) => {
+      if (!s.end || s.isActive) {
+        return false;
+      }
+      const shiftDate = new Date(s.start);
+      return shiftDate.getMonth() === currentMonth && shiftDate.getFullYear() === currentYear;
+    });
+
+    // אם אין משמרות בחודש הנוכחי, מאפסים את נתוני השכר לאפסים
     if (completedShifts.length === 0) {
-      setSalaryData({ totalGrossPay: "0.00", totalHours: "0.00", missingMoneyAlerts: [], processedShifts: [] });
+      setSalaryData({ totalGrossPay: '0.00', totalHours: '0.00', missingMoneyAlerts: [], processedShifts: [] });
       return;
     }
+
     try {
-      const data = calculateMonthly(completedShifts, settings?.baseRate || 40, settings?.receivesTravel, currentUser?.taxCreditPoints || 2.25, currentUser?.employmentType || 'hourly', currentUser || {});
+      // מפעילים את מנוע חישוב השכר והמס על המשמרות של החודש הנוכחי
+      const data = calculateMonthly(
+        completedShifts,
+        settings?.baseRate || 40,
+        settings?.receivesTravel,
+        currentUser?.taxCreditPoints || 2.25,
+        currentUser?.employmentType || 'hourly',
+        currentUser || {}
+      );
+      // ממיינים את המשמרות מהחדשה ביותר לישנה ביותר להצגה נוחה ברשימה
       data.processedShifts.sort((a, b) => new Date(b.start) - new Date(a.start));
       setSalaryData(data);
     } catch (err) {
       console.error('Salary calc error:', err);
-      setSalaryData({ totalGrossPay: "0.00", totalHours: "0.00", missingMoneyAlerts: [], processedShifts: [] });
+      setSalaryData({ totalGrossPay: '0.00', totalHours: '0.00', missingMoneyAlerts: [], processedShifts: [] });
     }
-  }, [shifts, settings]);
+  }, [shifts, settings, currentUser]);
 
-  if (!salaryData) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: '#94a3b8', fontSize: '0.9rem' }}>
-      <Clock size={18} style={{ marginLeft: '0.4rem', animation: 'pulse 1.5s infinite' }} /> טוען נתונים...
-    </div>
-  );
+  // מציגים הודעת טעינה קצרה עד שחישוב השכר הראשוני מסתיים
+  if (!salaryData) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: '#94a3b8', fontSize: '0.9rem' }}>
+        <Clock size={18} style={{ marginLeft: '0.4rem', animation: 'pulse 1.5s infinite' }} /> טוען נתונים...
+      </div>
+    );
+  }
 
+  // שם העובד לתצוגה וכמות המשמרות שהושלמו החודש
   const userName = settings?.name || 'עובד יקר';
-  const completedCount = (shifts || []).filter(s => s.end && !s.isActive).length;
+  const completedCount = salaryData?.processedShifts?.length || 0;
 
+  // בודקים האם העובד מוגדר כשכר גלובלי כדי להציג לו מדד שכר שעתי אפקטיבי
+  const empType = currentUser?.employmentType;
+  const isGlobalEmployee = empType === 'global' || empType === 'global_full' || empType === 'global_part';
+  let effectiveHourlyRate = '0.00';
+  if (isGlobalEmployee && parseFloat(salaryData?.totalHours) > 0) {
+    effectiveHourlyRate = (parseFloat(salaryData.totalGrossPay) / parseFloat(salaryData.totalHours)).toFixed(2);
+  }
+
+  // מחשבים מראש את סכום השכר נטו להצגה ואת סכום ביטוח לאומי + בריאות יחד
+  const displayNetAmount = salaryData?.netSalaryBreakdown?.net || salaryData?.totalGrossPay || '0.00';
+  const btlAmount = parseFloat(salaryData?.netSalaryBreakdown?.deductions?.btl || 0);
+  const healthAmount = parseFloat(salaryData?.netSalaryBreakdown?.deductions?.health || 0);
+  const btlAndHealthTotal = (btlAmount + healthAmount).toFixed(2);
+
+  // תאריך היום להדגשת היום הנוכחי בסרגל המשמרות השבועי
+  const todayDate = new Date();
+
+  // מחזירים את ממשק הדאשבורד המלא של העובד
   return (
     <div style={S.page}>
-      {/* ─── HEADER ─── */}
+      {/* כותרת עליונה עם ברכת שלום ואווטאר לפתיחת תפריט ההתנתקות */}
       <div style={{ ...S.headerWrap, position: 'relative' }}>
         <div>
           <h1 style={S.greeting}>היי {userName} 👋</h1>
           <p style={S.subtitle}>המערכת עוקבת אחרי השכר שלך בזמן אמת</p>
         </div>
+
+        {/* כפתור אווטאר עגול ותפריט הפרופיל הנפתח */}
         <div style={{ position: 'relative' }}>
-          <button 
+          <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             style={{ ...S.avatar, border: 'none', cursor: 'pointer', outline: 'none' }}
           >
             {userName.charAt(0)}
           </button>
-          
+
+          {/* תפריט נפתח עם פרטי העובד וכפתור התנתקות */}
           {showProfileMenu && (
             <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 90 }} 
+              {/* שכבה שקופה שסוגרת את התפריט בלחיצה מחוץ לו */}
+              <div
+                style={{ position: 'fixed', inset: 0, zIndex: 90 }}
                 onClick={() => setShowProfileMenu(false)}
               />
               <div style={{ position: 'absolute', top: '120%', left: 0, background: 'white', borderRadius: '16px', padding: '0.5rem', width: '200px', boxShadow: '0 10px 40px rgba(0,0,0,0.15)', border: '1px solid #e2e8f0', zIndex: 100, animation: 'slideUp 0.2s ease' }}>
@@ -537,6 +672,7 @@ export default function EmployeeDashboard() {
                   <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.9rem' }}>{userName}</div>
                   <div style={{ fontSize: '0.75rem', color: '#64748b' }}>אזור אישי</div>
                 </div>
+                {/* כפתור התנתקות מהמערכת */}
                 <button onClick={handleLogout} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', transition: 'background 0.2s' }}>
                   <LogOut size={16} /> התנתק מהמערכת
                 </button>
@@ -546,14 +682,14 @@ export default function EmployeeDashboard() {
         </div>
       </div>
 
-      {/* ─── MANAGER SHORTCUT ─── */}
+      {/* קישור קיצור דרך לפורטל המנהלים אם שם המשתמש כולל "מנהל" */}
       {userName.includes('מנהל') && (
         <a href="/manager" style={S.managerLink}>
           מעבר לפורטל מנהלים ←
         </a>
       )}
 
-      {/* Pension Eligibility Banner */}
+      {/* באנר תזכורת לזכאות לפתיחת קרן פנסיה לפי ותק */}
       {isPensionEligiblePrompt && (
         <div style={{ background: 'linear-gradient(135deg, #f5f3ff, #ede9fe)', border: '1px solid #c4b5fd', borderRadius: '16px', padding: '1rem', marginBottom: '1.25rem', boxShadow: '0 4px 12px rgba(139,92,246,0.1)' }}>
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
@@ -565,7 +701,8 @@ export default function EmployeeDashboard() {
               <div style={{ fontSize: '0.8rem', color: '#6d28d9', marginTop: '0.2rem', marginBottom: '0.75rem', lineHeight: 1.4 }}>
                 לפי חוק, אנו מחויבים לפתוח עבורך קרן פנסיה בקרוב (ותק של {monthsSeniority} חודשים). אנא בחר את הקרן המועדפת עליך.
               </div>
-              <button 
+              {/* כפתור פתיחת מודאל בחירת קרן פנסיה */}
+              <button
                 onClick={() => setShowPensionModal(true)}
                 style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: '8px', padding: '0.5rem 1rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
               >
@@ -576,34 +713,44 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* ─── LIVE CLOCK (Active or Idle) ─── */}
+      {/* כרטיס שעון נוכחות חי - מצב המתנה (התחל משמרת) או מצב משמרת פעילה עם טיימר */}
       {!activeShift ? (
         <div style={S.clockIdle}>
           <div style={S.clockIdleIcon}><Play size={28} /></div>
           <h2 style={{ fontWeight: 700, fontSize: '1.15rem', color: '#1e293b', marginBottom: '0.3rem' }}>מוכן למשמרת?</h2>
           <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: '1rem' }}>לחץ כדי להתחיל לתעד את הזמן שלך</p>
-          <button style={S.punchBtn} onClick={handlePunchIn}
-            onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
-            onMouseUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+          {/* כפתור החתמת כניסה למשמרת */}
+          <button
+            style={S.punchBtn}
+            onClick={handlePunchIn}
+            onMouseDown={(e) => { e.currentTarget.style.transform = 'scale(0.97)'; }}
+            onMouseUp={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
           >
             <Play size={18} /> התחל משמרת
           </button>
         </div>
       ) : (
         <div style={S.clockActive}>
-          {/* Decorative glow */}
+          {/* הילה דקורטיבית ברקע של כרטיס המשמרת הפעילה */}
           <div style={{ position: 'absolute', top: '-40%', left: '30%', width: '40%', height: '120%', background: 'radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+          {/* תגית "במשמרת פעילה" עם נקודה אדומה מהבהבת */}
           <div style={S.liveBadge}>
             <div style={S.liveDot} /> במשמרת פעילה
           </div>
+          {/* תצוגת זמן המשמרת הרץ בזמן אמת */}
           <div style={S.timerText}>{liveDuration || '00:00:00'}</div>
+          {/* כפתורי סיום משמרת חיה או דיווח "שכחתי לצאת" */}
           <div style={S.btnRow}>
-            <button style={S.exitBtn} onClick={handlePunchOutLive}
-              onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
-              onMouseUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+            {/* כפתור החתמת יציאה חיה */}
+            <button
+              style={S.exitBtn}
+              onClick={handlePunchOutLive}
+              onMouseDown={(e) => { e.currentTarget.style.transform = 'scale(0.97)'; }}
+              onMouseUp={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
             >
               <Square size={16} /> יציאה חיה
             </button>
+            {/* כפתור פתיחת מודאל הזנת שעת יציאה בדיעבד */}
             <button style={S.forgotBtn} onClick={() => setShowForgotModal(true)}>
               <AlertTriangle size={14} /> שכחתי לצאת
             </button>
@@ -611,24 +758,27 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* ─── FORGOT MODAL ─── */}
+      {/* מודאל "שכחתי לצאת" להזנת שעת סיום בדיעבד */}
       {showForgotModal && (
         <div style={S.modalOverlay} onClick={() => setShowForgotModal(false)}>
-          <div style={S.modalCard} onClick={e => e.stopPropagation()}>
+          <div style={S.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={S.modalTitle}>
               <AlertTriangle size={22} /> שכחתי לצאת
             </div>
             <p style={S.modalDesc}>
               המערכת תסגור את המשמרת לפי השעה שתזין, <strong>אך היא לא תשולם עד לאישור מנהל</strong> (הוזן בדיעבד).
             </p>
+            {/* טופס בחירת שעת הסיום האמיתית */}
             <form onSubmit={handleForgotClockOutSubmit}>
               <label style={S.inputLabel}>באיזו שעה סיימת באמת?</label>
               <input
-                type="time" required
+                type="time"
+                required
                 value={manualEndTime}
-                onChange={e => setManualEndTime(e.target.value)}
+                onChange={(e) => setManualEndTime(e.target.value)}
                 style={S.timeInput}
               />
+              {/* כפתורי שמירת הבקשה או ביטול */}
               <div style={S.modalBtnRow}>
                 <button type="submit" style={S.modalSubmit}>שמור בקשה</button>
                 <button type="button" style={S.modalCancel} onClick={() => setShowForgotModal(false)}>ביטול</button>
@@ -638,15 +788,17 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* ─── LEAVE REQUEST BUTTON & MODAL ─── */}
+      {/* כפתורים מהירים להגשת בקשת חופשה או דיווח מחלה */}
       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        <button 
+        {/* כפתור פתיחת מודאל בקשת חופש */}
+        <button
           onClick={() => { setLeaveType('vacation'); setShowLeaveModal(true); }}
           style={{ flex: 1, padding: '0.85rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
         >
           <Umbrella size={18} /> בקשת חופש
         </button>
-        <button 
+        {/* כפתור פתיחת מודאל דיווח מחלה */}
+        <button
           onClick={() => { setLeaveType('sick'); setShowLeaveModal(true); }}
           style={{ flex: 1, padding: '0.85rem', borderRadius: '14px', border: 'none', background: 'linear-gradient(135deg, #ec4899, #be185d)', color: 'white', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)' }}
         >
@@ -654,41 +806,53 @@ export default function EmployeeDashboard() {
         </button>
       </div>
 
+      {/* מודאל הגשת בקשת חופשה או דיווח יום מחלה */}
       {showLeaveModal && (
         <div style={S.modalOverlay} onClick={() => setShowLeaveModal(false)}>
-          <div style={S.modalCard} onClick={e => e.stopPropagation()}>
+          <div style={S.modalCard} onClick={(e) => e.stopPropagation()}>
+            {/* כותרת המודאל וכפתור סגירה */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: leaveType === 'vacation' ? '#d97706' : '#be185d', fontWeight: 800, fontSize: '1.2rem' }}>
-                {leaveType === 'vacation' ? <Umbrella size={24} /> : <Stethoscope size={24} />} 
+                {leaveType === 'vacation' ? <Umbrella size={24} /> : <Stethoscope size={24} />}
                 {leaveType === 'vacation' ? 'בקשת פדיון יום חופש' : 'דיווח יום מחלה'}
               </div>
-              <button onClick={() => setShowLeaveModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20}/></button>
+              <button onClick={() => setShowLeaveModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={20} /></button>
             </div>
-            
+
+            {/* טקסט הסבר שמתחלף לפי סוג הבקשה (חופשה מול מחלה) */}
             <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-              {leaveType === 'vacation' 
+              {leaveType === 'vacation'
                 ? 'בקשת החופש תישלח למנהל לאישור. במידה ותאושר, יום החופש יצטרף למשכורת שלך.'
                 : 'דיווח המחלה יישלח למנהל. חובה לצרף אישור רפואי להצדקת ההיעדרות.'}
             </p>
-            
+
+            {/* טופס מילוי פרטי ההיעדרות */}
             <form onSubmit={handleLeaveSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {/* שדה בחירת תאריך ההיעדרות */}
               <div>
                 <label style={S.inputLabel}>תאריך ההיעדרות</label>
-                <input 
-                  type="date" required value={leaveDate} onChange={e => setLeaveDate(e.target.value)}
+                <input
+                  type="date"
+                  required
+                  value={leaveDate}
+                  onChange={(e) => setLeaveDate(e.target.value)}
                   style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '1rem', fontFamily: 'inherit' }}
                 />
               </div>
-              
+
+              {/* שדה הערה אופציונלית למנהל */}
               <div>
                 <label style={S.inputLabel}>הערה למנהל (אופציונלי)</label>
-                <textarea 
-                  value={leaveNote} onChange={e => setLeaveNote(e.target.value)} rows={2}
+                <textarea
+                  value={leaveNote}
+                  onChange={(e) => setLeaveNote(e.target.value)}
+                  rows={2}
                   placeholder="הזן סיבה או פירוט נוסף..."
                   style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '0.9rem', fontFamily: 'inherit', resize: 'none' }}
                 />
               </div>
-              
+
+              {/* אזור העלאת אישור רפואי (מופיע רק בדיווח מחלה) */}
               {leaveType === 'sick' && (
                 <div style={{ background: '#fdf2f8', padding: '1rem', borderRadius: '12px', border: '1px dashed #fbcfe8' }}>
                   <label style={{ ...S.inputLabel, color: '#be185d' }}>צרף אישור רפואי (חובה)</label>
@@ -699,8 +863,18 @@ export default function EmployeeDashboard() {
                   </label>
                 </div>
               )}
-              
-              <button type="submit" disabled={isSubmittingLeave} style={{ ...S.modalSubmit, background: leaveType === 'vacation' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ec4899, #be185d)', marginTop: '0.5rem', opacity: isSubmittingLeave ? 0.7 : 1 }}>
+
+              {/* כפתור שליחת בקשת החופשה או המחלה למנהל */}
+              <button
+                type="submit"
+                disabled={isSubmittingLeave}
+                style={{
+                  ...S.modalSubmit,
+                  background: leaveType === 'vacation' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ec4899, #be185d)',
+                  marginTop: '0.5rem',
+                  opacity: isSubmittingLeave ? 0.7 : 1
+                }}
+              >
                 {isSubmittingLeave ? 'שולח...' : 'שלח בקשה'}
               </button>
             </form>
@@ -708,79 +882,97 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* ─── WEEKLY SCHEDULE ─── */}
+      {/* כרטיס סידור המשמרות השבועי של העובד (גלילה אופקית של ימי ראשון-שבת) */}
       <div style={{ marginBottom: '1.5rem', background: 'white', padding: '1.25rem', borderRadius: '20px', boxShadow: '0 4px 15px rgba(0,0,0,0.03)' }}>
         <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <CalendarDays size={20} color="#4f46e5" /> המשמרות שלי השבוע
         </h2>
         <div style={{ display: 'flex', gap: '0.75rem', overflowX: 'auto', paddingBottom: '0.5rem', scrollbarWidth: 'none' }}>
           {currentWeekDays.map((d, i) => {
-             const dayShifts = (shifts || []).filter(s => {
-                if (s.status !== 'approved' && !s.isActive && s.status !== 'pending_approval' && !s.end) return false;
-                const sDate = new Date(s.start);
-                return sDate.getDate() === d.getDate() && sDate.getMonth() === d.getMonth() && sDate.getFullYear() === d.getFullYear();
-             });
-             
-             const isToday = d.getDate() === new Date().getDate() && d.getMonth() === new Date().getMonth();
-             
-             return (
-               <div key={i} style={{ 
-                 minWidth: '85px', padding: '0.85rem 0.5rem', borderRadius: '16px', 
-                 background: isToday ? '#eff6ff' : '#f8fafc', 
-                 border: isToday ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                 textAlign: 'center', flexShrink: 0,
-                 boxShadow: isToday ? '0 4px 10px rgba(59, 130, 246, 0.1)' : 'none'
-               }}>
-                 <div style={{ fontWeight: 800, fontSize: '0.9rem', color: isToday ? '#2563eb' : '#475569' }}>{DAY_NAMES[i]}</div>
-                 <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.75rem' }}>{d.getDate()}/{d.getMonth()+1}</div>
-                 
-                 {dayShifts.length > 0 ? (
-                   dayShifts.map((s, idx) => (
-                     <div key={idx} style={{ background: s.color ? `${s.color}20` : '#dbeafe', color: s.color || '#2563eb', fontSize: '0.75rem', fontWeight: 800, padding: '0.3rem', borderRadius: '6px', marginBottom: '0.3rem' }}>
-                       {s.shiftName || 'משמרת'}
-                     </div>
-                   ))
-                 ) : (
-                   <div style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: 600, marginTop: '0.5rem' }}>- פנוי -</div>
-                 )}
-               </div>
-             );
+            // מוצאים את כל המשמרות שנופלות על התאריך של היום הזה בשבוע
+            const dayShifts = (shifts || []).filter((s) => {
+              if (s.status !== 'approved' && !s.isActive && s.status !== 'pending_approval' && !s.end) {
+                return false;
+              }
+              const sDate = new Date(s.start);
+              return (
+                sDate.getDate() === d.getDate() &&
+                sDate.getMonth() === d.getMonth() &&
+                sDate.getFullYear() === d.getFullYear()
+              );
+            });
+
+            // בודקים האם התאריך הזה הוא היום הנוכחי כדי להדגיש את הכרטיסייה בכחול
+            const isToday = d.getDate() === todayDate.getDate() && d.getMonth() === todayDate.getMonth();
+
+            return (
+              <div
+                key={i}
+                style={{
+                  minWidth: '85px', padding: '0.85rem 0.5rem', borderRadius: '16px',
+                  background: isToday ? '#eff6ff' : '#f8fafc',
+                  border: isToday ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                  textAlign: 'center', flexShrink: 0,
+                  boxShadow: isToday ? '0 4px 10px rgba(59, 130, 246, 0.1)' : 'none'
+                }}
+              >
+                {/* שם היום והתאריך הקצר */}
+                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: isToday ? '#2563eb' : '#475569' }}>{DAY_NAMES[i]}</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.75rem' }}>{d.getDate()}/{d.getMonth() + 1}</div>
+
+                {/* מציגים את תגיות המשמרות של היום או "- פנוי -" אם אין משמרת */}
+                {dayShifts.length > 0 ? (
+                  dayShifts.map((s, idx) => (
+                    <div key={idx} style={{ background: s.color ? `${s.color}20` : '#dbeafe', color: s.color || '#2563eb', fontSize: '0.75rem', fontWeight: 800, padding: '0.3rem', borderRadius: '6px', marginBottom: '0.3rem' }}>
+                      {s.shiftName || 'משמרת'}
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: 600, marginTop: '0.5rem' }}>- פנוי -</div>
+                )}
+              </div>
+            );
           })}
         </div>
       </div>
 
-      {/* ─── SALARY HERO ─── */}
+      {/* כרטיס סיכום צפי שכר נטו לחודש הנוכחי ופירוט הניכויים */}
       <div style={S.salaryCard}>
-        {/* Decorative corner accent */}
+        {/* פינה דקורטיבית עדינה ברקע הכרטיס */}
         <div style={{ position: 'absolute', top: 0, left: 0, width: 80, height: 80, background: 'linear-gradient(135deg, rgba(99,102,241,0.06), transparent)', borderRadius: '0 0 80px 0', pointerEvents: 'none' }} />
         <p style={S.salaryLabel}>
           <DollarSign size={15} /> צפי שכר נטו לחודש זה
         </p>
+        {/* הסכום הראשי של השכר נטו */}
         <h2 style={S.salaryAmount}>
-          ₪{salaryData?.netSalaryBreakdown?.net || salaryData?.totalGrossPay || "0.00"}
+          ₪{displayNetAmount}
         </h2>
+
+        {/* שורת תגיות סיכום: סך שעות, שכר ברוטו ומספר משמרות */}
         <div style={S.pillRow}>
           <span style={S.pill('rgba(16, 185, 129, 0.1)', '#059669')}>
             <Clock size={11} style={{ display: 'inline', verticalAlign: 'text-bottom', marginLeft: '0.15rem' }} />
-            {salaryData?.totalHours || "0.00"} שעות
+            {salaryData?.totalHours || '0.00'} שעות
           </span>
           <span style={S.pill('rgba(99, 102, 241, 0.08)', '#6366f1')}>
-            ברוטו: ₪{salaryData?.totalGrossPay || "0.00"}
+            ברוטו: ₪{salaryData?.totalGrossPay || '0.00'}
           </span>
           <span style={S.pill('rgba(244, 63, 94, 0.08)', '#f43f5e')}>
             {completedCount} משמרות
           </span>
         </div>
 
-        {(currentUser?.employmentType === 'global' || currentUser?.employmentType === 'global_full' || currentUser?.employmentType === 'global_part') && salaryData?.totalHours > 0 && (
+        {/* מדד תשלום שעתי בפועל עבור עובדים בשכר גלובלי */}
+        {isGlobalEmployee && salaryData?.totalHours > 0 && (
           <div style={{ marginTop: '0.5rem', marginBottom: '1rem', padding: '0.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
             <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>מדד תשלום שעתי (שכר בסיס ÷ שעות פועל):</div>
             <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#3b82f6', fontFamily: "'Heebo', sans-serif" }}>
-              ₪{(parseFloat(salaryData.totalGrossPay) / parseFloat(salaryData.totalHours)).toFixed(2)} לשעה
+              ₪{effectiveHourlyRate} לשעה
             </div>
           </div>
         )}
 
+        {/* טבלת פירוט ניכויי חובה (מס הכנסה, ביטוח לאומי+בריאות ופנסיה) */}
         {salaryData?.netSalaryBreakdown && (
           <div style={S.deductionsWrap}>
             <div style={S.deductionsTitle}>פירוט ניכויים (מנוע מס 2026)</div>
@@ -791,52 +983,42 @@ export default function EmployeeDashboard() {
             <div style={S.deductRow}>
               <span>ביטוח לאומי + בריאות:</span>
               <span style={S.deductVal}>
-                -₪{(parseFloat(salaryData.netSalaryBreakdown.deductions?.btl || 0) + parseFloat(salaryData.netSalaryBreakdown.deductions?.health || 0)).toFixed(2)}
+                -₪{btlAndHealthTotal}
               </span>
             </div>
             <div style={S.deductRow}>
               <span>פנסיה (6%):</span>
               <span style={S.deductVal}>-₪{salaryData.netSalaryBreakdown.deductions?.pension || '0'}</span>
             </div>
-            
-            <button 
-              onClick={() => window.print()} 
-              style={{ marginTop: '1rem', width: '100%', padding: '0.75rem', borderRadius: '12px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#2563eb', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer' }}
-            >
-              <Printer size={18} /> הפק תלוש שכר רשמי (PDF)
-            </button>
           </div>
         )}
       </div>
 
-      <div id="print-root">
-        <PayslipRenderer employee={currentUser} shifts={(shifts || []).filter(s => s.end && !s.isActive)} businessName="Antigravity AutoScheduler" />
-      </div>
-
-      {/* ─── AI ALERTS ─── */}
+      {/* כרטיס התראות AI Guard במקרה שזוהה מחדל או כסף חסר בשכר */}
       {salaryData?.missingMoneyAlerts?.length > 0 && (
         <div style={S.alertCard}>
           <div style={S.alertHeader}>
             <Zap size={16} /> זיהוי מחדל בשכר (AI Guard)
           </div>
-          {salaryData.missingMoneyAlerts.map((alert, idx) => (
+          {salaryData.missingMoneyAlerts.map((alertItem, idx) => (
             <div key={idx} style={S.alertItem}>
-              <p style={{ fontSize: '0.82rem', fontWeight: 500, color: '#475569', marginBottom: '0.35rem' }}>{alert.reason}</p>
+              <p style={{ fontSize: '0.82rem', fontWeight: 500, color: '#475569', marginBottom: '0.35rem' }}>{alertItem.reason}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{format(new Date(alert.date), 'dd/MM/yyyy')}</span>
-                <span style={{ fontWeight: 800, color: '#dc2626', fontFamily: "'Heebo', sans-serif", fontSize: '0.85rem' }}>הפסדת ₪{alert.amount}</span>
+                <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{format(new Date(alertItem.date), 'dd/MM/yyyy')}</span>
+                <span style={{ fontWeight: 800, color: '#dc2626', fontFamily: "'Heebo', sans-serif", fontSize: '0.85rem' }}>הפסדת ₪{alertItem.amount}</span>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* ─── SHIFTS LIST ─── */}
+      {/* רשימת פירוט כל המשמרות שהושלמו בחודש הנוכחי */}
       <div>
         <div style={S.sectionTitle}>
           <Calendar size={16} color="#6366f1" /> פירוט משמרות ({completedCount})
         </div>
 
+        {/* אם אין משמרות החודש מציגים מצב ריק, אחרת מציגים כרטיס לכל משמרת */}
         {completedCount === 0 ? (
           <div style={S.emptyState}>
             <Clock size={32} style={{ color: '#e2e8f0', marginBottom: '0.75rem' }} />
@@ -845,41 +1027,57 @@ export default function EmployeeDashboard() {
           </div>
         ) : (
           <div>
-            {salaryData?.processedShifts?.map(shift => {
+            {salaryData?.processedShifts?.map((shift) => {
+              // בודקים האם המשמרת ממתינה לאישור מנהל
               const isPending = shift.status === 'pending_approval';
+              // מכינים תצוגת סכום כספי ושעות של המשמרת
+              const shiftPayText = shift.finalShiftPay || shift.totalPay?.toFixed?.(2) || '0';
+              const shiftHoursText = parseFloat(shift.totalHours || 0).toFixed(1);
+              const shiftEndText = shift.end ? format(new Date(shift.end), 'HH:mm') : '...';
+
               return (
                 <div key={shift.id} style={S.shiftCard(isPending)}>
+                  {/* פס כתום אם המשמרת ממתינה לאישור מנהל */}
                   {isPending && (
                     <div style={S.pendingStrip}>
                       <AlertTriangle size={12} /> ממתין לאישור מנהל
                     </div>
                   )}
+
+                  {/* חלק עליון של כרטיס המשמרת: אייקון, תאריך/שעות, תשלום וכפתורי עריכה/מחיקה */}
                   <div style={S.shiftTop}>
+                    {/* צד ימין: אייקון סוג המשמרת, תאריך ושעות התחלה-סיום */}
                     <div style={S.shiftLeft}>
                       <div style={S.shiftIcon(shift.isShabbat)}>
-                        {shift.isShabbat ? <Star size={18} /> : shift.isNightShift ? <Moon size={18} /> : <Sun size={18} />}
+                        {getShiftTypeIcon(shift)}
                       </div>
                       <div>
                         <div style={S.shiftDate}>{format(new Date(shift.start), 'dd/MM/yyyy')}</div>
                         <div style={S.shiftTime}>
                           <Clock size={11} />
-                          {format(new Date(shift.start), 'HH:mm')} – {shift.end ? format(new Date(shift.end), 'HH:mm') : '...'}
+                          {format(new Date(shift.start), 'HH:mm')} – {shiftEndText}
                         </div>
                       </div>
                     </div>
+
+                    {/* צד שמאל: סכום המשמרת, שעות וכפתורי עריכה ומחיקה */}
                     <div style={S.shiftRight}>
-                      <div style={S.shiftPay}>₪{shift.finalShiftPay || shift.totalPay?.toFixed?.(2) || '0'}</div>
-                      <div style={S.shiftHours}>{parseFloat(shift.totalHours || 0).toFixed(1)} שעות</div>
-                      
-                      <div style={{display:'flex', gap:'0.5rem', marginTop: '0.2rem'}}>
+                      <div style={S.shiftPay}>₪{shiftPayText}</div>
+                      <div style={S.shiftHours}>{shiftHoursText} שעות</div>
+
+                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
+                        {/* כפתור עריכת משמרת - מוצג רק לעובד עצמאי */}
                         {currentUser?.role === 'independent' && (
-                          <button style={{...S.deleteBtn, color: '#3b82f6'}} onClick={() => openEditShift(shift)}>
+                          <button style={{ ...S.deleteBtn, color: '#3b82f6' }} onClick={() => openEditShift(shift)}>
                             ערוך
                           </button>
                         )}
-                        <button style={S.deleteBtn} onClick={() => deleteShift(shift.id)}
-                          onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
-                          onMouseLeave={e => { e.currentTarget.style.color = '#cbd5e1'; }}
+                        {/* כפתור מחיקת משמרת */}
+                        <button
+                          style={S.deleteBtn}
+                          onClick={() => deleteShift(shift.id)}
+                          onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.color = '#cbd5e1'; }}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -887,7 +1085,7 @@ export default function EmployeeDashboard() {
                     </div>
                   </div>
 
-                  {/* Badges */}
+                  {/* שורת תגיות תוספות (שעות נוספות 125%/150%, 42 שעות שבועיות, לילה ושבת) */}
                   <div style={S.badgeRow}>
                     {parseFloat(shift.overtime125) > 0 && (
                       <span style={S.badge('#fef3c7', '#b45309')}>⚡ 125% ({parseFloat(shift.overtime125).toFixed(1)}h)</span>
@@ -914,22 +1112,24 @@ export default function EmployeeDashboard() {
           </div>
         )}
       </div>
-      {/* ─── PENSION SELECTION MODAL ─── */}
+
+      {/* מודאל בחירת קרן פנסיה מועדפת ושליחת בקשה למנהל */}
       {showPensionModal && (
         <div style={S.modalOverlay} onClick={() => setShowPensionModal(false)}>
-          <div style={S.modalCard} onClick={e => e.stopPropagation()}>
+          <div style={S.modalCard} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ ...S.modalTitle, color: '#7c3aed' }}>
               <Umbrella size={24} /> בחירת קרן פנסיה
             </h2>
             <p style={S.modalDesc}>אנא בחר אחת מהקרנות המובילות איתן אנו עובדים, והמנהל יפתח עבורך את הקרן.</p>
-            
+
+            {/* טופס בחירת הקרן מתוך רשימה */}
             <form onSubmit={handlePensionSubmit}>
               <div style={{ marginBottom: '1.25rem' }}>
                 <label style={S.inputLabel}>קרן פנסיה מועדפת:</label>
-                <select 
+                <select
                   required
                   value={selectedFund}
-                  onChange={e => setSelectedFund(e.target.value)}
+                  onChange={(e) => setSelectedFund(e.target.value)}
                   style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '0.9rem' }}
                 >
                   <option value="">בחר קרן...</option>
@@ -942,6 +1142,7 @@ export default function EmployeeDashboard() {
                 </select>
               </div>
 
+              {/* כפתורי שליחה וביטול */}
               <div style={S.modalBtnRow}>
                 <button type="submit" disabled={isSubmittingPension} style={{ ...S.modalSubmit, background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' }}>
                   {isSubmittingPension ? 'שולח...' : 'שלח בקשה למנהל'}
@@ -955,46 +1156,58 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* ─── EDIT SHIFT MODAL (INDEPENDENT) ─── */}
+      {/* מודאל עריכת משמרת לעובדים עצמאיים (שעות, דקות הפסקה ובונוס כספי) */}
       {showEditShiftModal && (
         <div style={S.modalOverlay} onClick={() => setShowEditShiftModal(false)}>
-          <div style={S.modalCard} onClick={e => e.stopPropagation()}>
+          <div style={S.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={S.modalTitle}>
               <Clock size={22} /> עריכת משמרת (מעקב אישי)
             </div>
-            
+
+            {/* טופס עריכת פרטי המשמרת */}
             <form onSubmit={handleEditShiftSubmit}>
+              {/* שדה שעת התחלה */}
               <label style={S.inputLabel}>שעת התחלה</label>
               <input
-                type="datetime-local" required
+                type="datetime-local"
+                required
                 value={editShiftStart}
-                onChange={e => setEditShiftStart(e.target.value)}
+                onChange={(e) => setEditShiftStart(e.target.value)}
                 style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1rem', fontFamily: 'inherit' }}
               />
+
+              {/* שדה שעת סיום */}
               <label style={S.inputLabel}>שעת סיום</label>
               <input
-                type="datetime-local" required
+                type="datetime-local"
+                required
                 value={editShiftEnd}
-                onChange={e => setEditShiftEnd(e.target.value)}
+                onChange={(e) => setEditShiftEnd(e.target.value)}
                 style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1rem', fontFamily: 'inherit' }}
               />
-              
+
+              {/* שדה דקות הפסקה לקיזוז מהשכר */}
               <label style={S.inputLabel}>הפסקה (בדקות, יקוזז מהשכר)</label>
               <input
-                type="number" min="0"
+                type="number"
+                min="0"
                 value={editShiftBreak}
-                onChange={e => setEditShiftBreak(e.target.value)}
+                onChange={(e) => setEditShiftBreak(e.target.value)}
                 style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1rem' }}
               />
-              
+
+              {/* שדה תוספות או בונוס כספי למשמרת */}
               <label style={S.inputLabel}>תוספות / בונוס כספי (₪)</label>
               <input
-                type="number" min="0" step="0.01"
+                type="number"
+                min="0"
+                step="0.01"
                 value={editShiftBonus}
-                onChange={e => setEditShiftBonus(e.target.value)}
+                onChange={(e) => setEditShiftBonus(e.target.value)}
                 style={{ width: '100%', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1rem' }}
               />
-              
+
+              {/* כפתורי שמירה וביטול */}
               <div style={S.modalBtnRow}>
                 <button type="submit" style={{ ...S.modalSubmit, background: '#3b82f6' }}>שמור משמרת</button>
                 <button type="button" style={S.modalCancel} onClick={() => setShowEditShiftModal(false)}>ביטול</button>

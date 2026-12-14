@@ -1,10 +1,6 @@
-/**
- * 2026 Israeli Tax & Deductions Engine (חשבות שכר מומחה)
- * Calculates Net Salary from Gross Salary using 2026 tax brackets,
- * Bituach Leumi (National Insurance), Health Tax, and Pension deductions.
- */
+// מנוע חישוב מיסים, ניכויים, שכר נטו ועלות מעסיק לפי חוקי ישראל לשנת 2026
 
-// 1. Income Tax Brackets (מדרגות מס הכנסה חודשי 2026)
+// 1. מדרגות מס הכנסה חודשיות לשנת 2026 (תקרה ואחוז מס לכל מדרגה)
 const TAX_BRACKETS_2026 = [
   { limit: 7010, rate: 0.10 },
   { limit: 10060, rate: 0.14 },
@@ -15,30 +11,41 @@ const TAX_BRACKETS_2026 = [
   { limit: Infinity, rate: 0.50 }
 ];
 
-// Tax Credit Point Value in NIS (2026 est / late 2024 basis)
+// שווי כספי חודשי של נקודת זיכוי אחת ממס הכנסה (בשקלים)
 const TAX_CREDIT_POINT_VALUE = 242;
 
-// 2. Bituach Leumi & Health Tax (ביטוח לאומי ומס בריאות)
-const BTL_REDUCED_LIMIT = 7703; // מדרגת גבייה מופחתת
-const BTL_MAX_INCOME = 51910;   // הכנסה מרבית לתשלום דמי ביטוח
+// 2. תקרות ושיעורי ביטוח לאומי ומס בריאות
+// תקרת השכר החודשית שעליה חל שיעור ביטוח לאומי מופחת
+const BTL_REDUCED_LIMIT = 7703;
+// הכנסה חודשית מרבית שמעבר לה לא משלמים דמי ביטוח לאומי ובריאות
+const BTL_MAX_INCOME = 51910;
 
-// Employee Rates
-const BTL_RATE_REDUCED = 0.0040;     // ביטוח לאומי מופחת (0.4%)
-const HEALTH_RATE_REDUCED = 0.0310;  // מס בריאות מופחת (3.1%) -> סה"כ ~3.5%
-const BTL_RATE_FULL = 0.07;          // ביטוח לאומי מלא (7%)
-const HEALTH_RATE_FULL = 0.0500;     // מס בריאות מלא (5%) -> סה"כ ~12%
+// שיעור ביטוח לאומי מופחת לעובד (0.4%)
+const BTL_RATE_REDUCED = 0.0040;
+// שיעור מס בריאות מופחת לעובד (3.1%)
+const HEALTH_RATE_REDUCED = 0.0310;
+// שיעור ביטוח לאומי מלא לעובד מעל המדרגה המופחתת (7%)
+const BTL_RATE_FULL = 0.07;
+// שיעור מס בריאות מלא לעובד מעל המדרגה המופחתת (5%)
+const HEALTH_RATE_FULL = 0.0500;
 
-// 3. Pension (פנסיית חובה)
-const PENSION_EMPLOYEE_RATE = 0.06; // 6% הפרשת עובד תגמולים
-const PENSION_EMPLOYER_RATE = 0.065; // 6.5% תגמולי מעסיק
-const SEVERANCE_EMPLOYER_RATE = 0.06; // 6% פיצויים מעסיק (בדר"כ עד 8.33% אך חובה 6%)
+// 3. שיעורי פנסיית חובה בישראל
+// אחוז הפרשת העובד לתגמולים (6%)
+const PENSION_EMPLOYEE_RATE = 0.06;
+// אחוז הפרשת המעסיק לתגמולים (6.5%)
+const PENSION_EMPLOYER_RATE = 0.065;
+// אחוז הפרשת המעסיק לפיצויים (6% חובה מינימלית)
+const SEVERANCE_EMPLOYER_RATE = 0.06;
 
-// 4. Study Fund (קרן השתלמות)
-const HISHTALMUT_EMPLOYEE_RATE = 0.025; // 2.5% ניכוי עובד
-const HISHTALMUT_EMPLOYER_RATE = 0.075; // 7.5% הפרשת מעסיק
-const HISHTALMUT_TAX_FREE_CEILING = 15712; // תקרה פטורה ממס (בערך 15,712 ש"ח לחודש)
+// 4. שיעורי קרן השתלמות
+// אחוז ניכוי העובד לקרן השתלמות (2.5%)
+const HISHTALMUT_EMPLOYEE_RATE = 0.025;
+// אחוז הפרשת המעסיק לקרן השתלמות (7.5%)
+const HISHTALMUT_EMPLOYER_RATE = 0.075;
+// תקרת שכר חודשית פטורה ממס להפקדות מעסיק לקרן השתלמות
+const HISHTALMUT_TAX_FREE_CEILING = 15712;
 
-// 5. Periphery Cities Tax Discount (הנחות ממס הכנסה ליישובי פריפריה - מדגם מייצג 2026)
+// 5. טבלת הנחות ממס הכנסה לתושבי יישובי פריפריה ועוטף (מדגם מייצג 2026)
 export const PERIPHERY_CITIES_DISCOUNTS = {
   'קרית שמונה': 0.20,
   'שדרות': 0.20,
@@ -61,82 +68,106 @@ export const PERIPHERY_CITIES_DISCOUNTS = {
   'כסרא סמיע': 0.12
 };
 
-/**
- * Calculate total Tax Credit Points (נקודות זיכוי) based on profile
- */
+// מחשבים את סך נקודות הזיכוי של העובד לפי הפרופיל האישי שלו
 export function calculateTaxCreditPoints(profile) {
-  let points = 2.25; // Base resident of Israel
-  
-  if (profile?.gender === 'female') {
+  // כל תושב ישראל מתחיל עם 2.25 נקודות זיכוי בסיסיות
+  let points = 2.25;
+
+  // אישה זכאית לתוספת של חצי נקודת זיכוי
+  if (profile && profile.gender === 'female') {
     points += 0.5;
   }
-  
-  if (profile?.isSoldier) {
-    points += 2.0; // Assuming full service for simplicity (adds 2 pts)
+
+  // חייל משוחרר זכאי לתוספת של 2 נקודות זיכוי
+  if (profile && profile.isSoldier) {
+    points += 2.0;
   }
-  
-  if (profile?.extraTaxPoints) {
-    points += parseFloat(profile.extraTaxPoints) || 0;
+
+  // מוסיפים נקודות זיכוי נוספות אם הוזנו ידנית (למשל ילדים או תואר אקדמי)
+  if (profile && profile.extraTaxPoints) {
+    const extra = parseFloat(profile.extraTaxPoints) || 0;
+    points += extra;
   }
-  
+
+  // מחזירים את סך נקודות הזיכוי
   return points;
 }
 
-/**
- * Calculates Income Tax based on Gross Salary and Tax Profile
- */
+// מחשבים מס הכנסה חודשי לפי שכר ברוטו, מדרגות מס, נקודות זיכוי והנחת יישוב
 export function calculateIncomeTax(grossSalary, taxProfile = {}) {
-  // Check for full tax exemption (100% disability, blind)
-  if (taxProfile?.isExempt) {
-    return 0; // Exempt up to ~400k ILS/year, assuming monthly is covered
+  // אם העובד בעל פטור מלא ממס הכנסה (למשל נכות 100%) מחזירים 0 מיד
+  if (taxProfile && taxProfile.isExempt) {
+    return 0;
   }
 
-  // Calculate points
+  // מחשבים כמה נקודות זיכוי מגיעות לעובד
   const points = calculateTaxCreditPoints(taxProfile);
 
+  // משתנה שמחזיק כמה מהשכר עדיין נשאר לחלק בין המדרגות
   let remainingSalary = grossSalary;
+  // צובר המס לפני קיזוז נקודות זיכוי
   let totalTax = 0;
+  // גבול המדרגה הקודמת כדי לחשב את גודל המדרגה הנוכחית
   let previousLimit = 0;
 
-  for (const bracket of TAX_BRACKETS_2026) {
-    if (remainingSalary <= 0) break;
+  // עוברים על כל מדרגת מס לפי הסדר ומחשבים את המס היחסי שלה
+  for (let i = 0; i < TAX_BRACKETS_2026.length; i++) {
+    const bracket = TAX_BRACKETS_2026[i];
+    // אם לא נשאר עוד שכר לחיוב יוצאים מהלולאה
+    if (remainingSalary <= 0) {
+      break;
+    }
 
+    // מחשבים כמה שקלים נכנסים במדרגה הזו
     const bracketSize = bracket.limit - previousLimit;
+    // לוקחים את המינימום בין מה שנשאר מהשכר לבין רוחב המדרגה
     const taxableInThisBracket = Math.min(remainingSalary, bracketSize);
-    
+
+    // מוסיפים את המס של המדרגה הזו לסך המס
     totalTax += taxableInThisBracket * bracket.rate;
-    
+
+    // מקטינים את יתרת השכר שטרם חויבה במס
     remainingSalary -= taxableInThisBracket;
+    // מעדכנים את גבול המדרגה הקודמת לקראת האיטרציה הבאה
     previousLimit = bracket.limit;
   }
 
-  // Deduct tax credit points
+  // מחשבים את השווי הכספי של נקודות הזיכוי
   const creditValue = points * TAX_CREDIT_POINT_VALUE;
+  // מקזזים את שווי נקודות הזיכוי מהמס (מינימום 0 כדי שלא יהיה מס שלילי)
   let finalTax = Math.max(0, totalTax - creditValue);
 
-  // Apply City Discount (הנחת פריפריה)
-  if (taxProfile?.city && PERIPHERY_CITIES_DISCOUNTS[taxProfile.city]) {
+  // אם העובד גר ביישוב מוטב שנמצא בטבלת הפריפריה מפחיתים את אחוז ההנחה
+  if (taxProfile && taxProfile.city && PERIPHERY_CITIES_DISCOUNTS[taxProfile.city]) {
     const discountRate = PERIPHERY_CITIES_DISCOUNTS[taxProfile.city];
     finalTax = finalTax * (1 - discountRate);
   }
 
+  // מחזירים את סכום מס הכנסה הסופי לתשלום
   return finalTax;
 }
 
-/**
- * Calculates National Insurance and Health Tax
- */
+// מחשבים דמי ביטוח לאומי ומס בריאות של העובד לפי שתי מדרגות ותקרת שכר
 export function calculateSocialSecurity(grossSalary) {
+  // מגבילים את השכר החייב לתקרה המרבית של ביטוח לאומי
   const cappedSalary = Math.min(grossSalary, BTL_MAX_INCOME);
-  
-  if (cappedSalary <= 0) return { btl: 0, health: 0, total: 0 };
 
+  // אם השכר הוא 0 או פחות אין ניכויי ביטוח לאומי ובריאות
+  if (cappedSalary <= 0) {
+    return { btl: 0, health: 0, total: 0 };
+  }
+
+  // החלק מהשכר שעליו משלמים את השיעור המופחת
   const reducedAmount = Math.min(cappedSalary, BTL_REDUCED_LIMIT);
+  // החלק מהשכר שמעל המדרגה המופחתת שעליו משלמים שיעור מלא
   const fullAmount = Math.max(0, cappedSalary - BTL_REDUCED_LIMIT);
 
+  // מחשבים ביטוח לאומי בשתי המדרגות
   const btl = (reducedAmount * BTL_RATE_REDUCED) + (fullAmount * BTL_RATE_FULL);
+  // מחשבים מס בריאות בשתי המדרגות
   const health = (reducedAmount * HEALTH_RATE_REDUCED) + (fullAmount * HEALTH_RATE_FULL);
 
+  // מחזירים את הפירוט ואת הסך הכל
   return {
     btl: btl,
     health: health,
@@ -144,10 +175,9 @@ export function calculateSocialSecurity(grossSalary) {
   };
 }
 
-/**
- * Calculates mandatory pension deduction (Employee and Employer share)
- */
+// מחשבים הפרשות חובה לפנסיה (חלק העובד, תגמולי מעסיק ופיצויי מעסיק)
 export function calculatePension(grossSalary) {
+  // מחזירים את שלושת רכיבי ההפרשה לפי אחוזי החוק
   return {
     employee: grossSalary * PENSION_EMPLOYEE_RATE,
     employerRewards: grossSalary * PENSION_EMPLOYER_RATE,
@@ -155,22 +185,25 @@ export function calculatePension(grossSalary) {
   };
 }
 
-/**
- * Calculates Keren Hishtalmut (Study Fund)
- * Optionally applied if the employee is entitled to it.
- */
+// מחשבים הפרשות לקרן השתלמות כולל חלק מעסיק חייב במס אם עוברים את התקרה
 export function calculateKerenHishtalmut(grossSalary, hasHishtalmut = true) {
-  if (!hasHishtalmut) return { employee: 0, employer: 0, taxableEmployerPart: 0 };
-  
-  const employeePart = grossSalary * HISHTALMUT_EMPLOYEE_RATE;
-  const employerPart = grossSalary * HISHTALMUT_EMPLOYER_RATE;
-  
-  // If employer contributes above the ceiling, the excess is treated as taxable income
-  // For simplicity, we just calculate the gross deductions here.
-  const taxableEmployerPart = grossSalary > HISHTALMUT_TAX_FREE_CEILING 
-    ? (grossSalary - HISHTALMUT_TAX_FREE_CEILING) * HISHTALMUT_EMPLOYER_RATE 
-    : 0;
+  // אם לעובד אין קרן השתלמות מחזירים אפסים
+  if (!hasHishtalmut) {
+    return { employee: 0, employer: 0, taxableEmployerPart: 0 };
+  }
 
+  // מחשבים את ניכוי העובד (2.5%)
+  const employeePart = grossSalary * HISHTALMUT_EMPLOYEE_RATE;
+  // מחשבים את הפרשת המעסיק (7.5%)
+  const employerPart = grossSalary * HISHTALMUT_EMPLOYER_RATE;
+
+  // אם השכר גבוה מהתקרה הפטורה ממס, החלק העודף של המעסיק מצטרף להכנסה החייבת במס
+  let taxableEmployerPart = 0;
+  if (grossSalary > HISHTALMUT_TAX_FREE_CEILING) {
+    taxableEmployerPart = (grossSalary - HISHTALMUT_TAX_FREE_CEILING) * HISHTALMUT_EMPLOYER_RATE;
+  }
+
+  // מחזירים את פירוט קרן ההשתלמות
   return {
     employee: employeePart,
     employer: employerPart,
@@ -178,67 +211,84 @@ export function calculateKerenHishtalmut(grossSalary, hasHishtalmut = true) {
   };
 }
 
-/**
- * Master function to convert Gross to Net Salary and Employer Cost
- */
+// הפונקציה הראשית שממירה שכר ברוטו לשכר נטו ומחשבת גם את עלות המעסיק הכוללת
 export function calculateNetSalary(grossSalary, employeeContext = {}) {
+  // שולפים מפרטי העובד את תאריך ההתחלה, זכאות לקרן השתלמות וקיום קופת פנסיה קודמת
   const { startDate, hasStudyFund, hasExistingPension } = employeeContext;
-  
+
+  // אם שכר הברוטו הוא 0 או פחות מחזירים מיד אובייקט עם אפסים
   if (grossSalary <= 0) {
-      return { 
-        gross: 0, net: 0, 
-        deductions: { tax: 0, btl: 0, health: 0, pension: 0, hishtalmut: 0, total: 0 },
-        employerCost: { total: 0, btl: 0, pension: 0, severance: 0, hishtalmut: 0 }
-      };
+    return {
+      gross: 0,
+      net: 0,
+      deductions: { tax: 0, btl: 0, health: 0, pension: 0, hishtalmut: 0, total: 0 },
+      employerCost: { total: 0, btl: 0, pension: 0, severance: 0, hishtalmut: 0 }
+    };
   }
 
-  // Calculate Seniority in months
-  let monthsSeniority = 999; // Default to eligible if no date
+  // מחשבים את הוותק של העובד בחודשים (אם לא הוזן תאריך התחלה מניחים שהוא זכאי לפנסיה)
+  let monthsSeniority = 999;
   if (startDate) {
     const start = new Date(startDate);
     const now = new Date();
     monthsSeniority = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
   }
 
-  // Pension Eligibility & Seniority Check (6 months rule for new employees)
-  const hasPensionDeduction = employeeContext?.hasPensionDeduction !== false && parseFloat(employeeContext?.pensionRate) !== 0;
-  const isPensionEligible = hasPensionDeduction && (hasExistingPension ? (monthsSeniority >= 3) : (monthsSeniority >= 6));
-  const customPensionRate = employeeContext?.pensionRate !== undefined ? (parseFloat(employeeContext.pensionRate) / 100) : 0.06;
+  // בודקים האם מוגדר ניכוי פנסיה לעובד (ברירת מחדל כן, אלא אם בוטל או אופס)
+  const isPensionEnabled = employeeContext && employeeContext.hasPensionDeduction !== false && parseFloat(employeeContext.pensionRate) !== 0;
+  // עובד עם פנסיה קודמת זכאי אחרי 3 חודשים, ועובד חדש לגמרי אחרי 6 חודשים
+  let requiredMonths = 6;
+  if (hasExistingPension) {
+    requiredMonths = 3;
+  }
+  // בודקים האם העובד עומד בתנאי הזכאות לפנסיה
+  const isPensionEligible = isPensionEnabled && (monthsSeniority >= requiredMonths);
 
-  const pension = (isPensionEligible && customPensionRate > 0) 
-    ? {
-        employee: grossSalary * customPensionRate,
-        employerRewards: grossSalary * 0.065,
-        employerSeverance: grossSalary * 0.06
-      }
-    : { employee: 0, employerRewards: 0, employerSeverance: 0 };
+  // קובעים את אחוז הפרשת העובד לפנסיה (ברירת מחדל 6%, או אחוז מותאם אישית)
+  let customPensionRate = 0.06;
+  if (employeeContext && employeeContext.pensionRate !== undefined) {
+    customPensionRate = parseFloat(employeeContext.pensionRate) / 100;
+  }
 
+  // מחשבים את סכומי הפנסיה אם העובד זכאי והאחוז גדול מאפס
+  let pension = { employee: 0, employerRewards: 0, employerSeverance: 0 };
+  if (isPensionEligible && customPensionRate > 0) {
+    pension = {
+      employee: grossSalary * customPensionRate,
+      employerRewards: grossSalary * 0.065,
+      employerSeverance: grossSalary * 0.06
+    };
+  }
+
+  // בודקים האם העובד זכאי לקרן השתלמות ומחשבים אותה בהתאם
   const isHishtalmutEligible = hasStudyFund === true;
-  const hishtalmut = isHishtalmutEligible 
-    ? calculateKerenHishtalmut(grossSalary, true) 
-    : { employee: 0, employer: 0, taxableEmployerPart: 0 };
-  
-  // Calculate Tax (adding taxable part of Keren Hishtalmut if exceeds ceiling)
+  let hishtalmut = { employee: 0, employer: 0, taxableEmployerPart: 0 };
+  if (isHishtalmutEligible) {
+    hishtalmut = calculateKerenHishtalmut(grossSalary, true);
+  }
+
+  // מוסיפים לברוטו את החלק החייב במס של קרן ההשתלמות (אם יש כזה)
   const taxableSalary = grossSalary + hishtalmut.taxableEmployerPart;
-  
-  // Pass the entire employeeContext (which now acts as taxProfile) to the new calculateIncomeTax
+  // מחשבים את מס הכנסה על בסיס פרופיל העובד
   const tax = calculateIncomeTax(taxableSalary, employeeContext);
-  
+  // מחשבים את ניכויי הביטוח הלאומי ומס הבריאות של העובד
   const social = calculateSocialSecurity(grossSalary);
 
+  // מסכמים את כל ניכויי העובד מהשכר
   const totalEmployeeDeductions = tax + social.total + pension.employee + hishtalmut.employee;
+  // מחשבים את שכר הנטו שנכנס לעובד לבנק
   const netSalary = grossSalary - totalEmployeeDeductions;
 
-  // Employer Cost Calculation
-  // Employer pays: Gross Salary + Employer BTL (~7.6% full rate, ignoring reduced for simplicity or calculating exact)
-  // Let's do exact Employer BTL (3.55% reduced, 7.6% full)
+  // חישוב עלות מעסיק: ביטוח לאומי מעסיק לפי מדרגה מופחתת (3.55%) ומדרגה מלאה (7.6%)
   const cappedSalary = Math.min(grossSalary, BTL_MAX_INCOME);
   const reducedAmount = Math.min(cappedSalary, BTL_REDUCED_LIMIT);
   const fullAmount = Math.max(0, cappedSalary - BTL_REDUCED_LIMIT);
   const employerBtl = (reducedAmount * 0.0355) + (fullAmount * 0.076);
 
+  // סך עלות המעסיק: שכר ברוטו + ביטוח לאומי מעסיק + תגמולים + פיצויים + קרן השתלמות מעסיק
   const totalEmployerCost = grossSalary + employerBtl + pension.employerRewards + pension.employerSeverance + hishtalmut.employer;
 
+  // מחזירים את התוצאה הסופית מעוגלת לשתי ספרות אחרי הנקודה
   return {
     gross: grossSalary.toFixed(2),
     net: netSalary.toFixed(2),

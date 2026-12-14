@@ -250,28 +250,3 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--accent-primary);
   font-weight: 600;
 }
-
-/* Print Styles */
-#print-root {
-  position: absolute;
-  top: -9999px;
-  left: -9999px;
-  visibility: hidden;
-}
-
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  #print-root, #print-root * {
-    visibility: visible;
-  }
-  #print-root {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-  }
-}

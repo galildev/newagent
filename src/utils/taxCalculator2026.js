@@ -45,28 +45,141 @@ const HISHTALMUT_EMPLOYER_RATE = 0.075;
 // תקרת שכר חודשית פטורה ממס להפקדות מעסיק לקרן השתלמות
 const HISHTALMUT_TAX_FREE_CEILING = 15712;
 
-// 5. טבלת הנחות ממס הכנסה לתושבי יישובי פריפריה ועוטף (מדגם מייצג 2026)
+// 5. טבלת יישובים מוטבים בישראל עם אחוז ההנחה ממס הכנסה ותקרת שכר חודשית לזיכוי (2026)
 export const PERIPHERY_CITIES_DISCOUNTS = {
-  'קרית שמונה': 0.20,
-  'שדרות': 0.20,
-  'מצפה רמון': 0.20,
-  'אופקים': 0.18,
-  'נתיבות': 0.16,
-  'עכו': 0.12,
-  'נהריה': 0.12,
-  'טבריה': 0.12,
-  'אילת': 0.10,
-  'צפת': 0.10,
-  'קצרין': 0.10,
-  'חצור הגלילית': 0.10,
-  'מעלות תרשיחא': 0.10,
-  'בית שאן': 0.10,
-  'שלומי': 0.10,
-  'דימונה': 0.16,
-  'ירוחם': 0.16,
-  'ערד': 0.16,
-  'כסרא סמיע': 0.12
+  'קרית שמונה': { rate: 0.20, monthlyCeiling: 22290 },
+  'שדרות': { rate: 0.20, monthlyCeiling: 22290 },
+  'שלומי': { rate: 0.20, monthlyCeiling: 22290 },
+  'מטולה': { rate: 0.20, monthlyCeiling: 22290 },
+  'מצפה רמון': { rate: 0.20, monthlyCeiling: 19950 },
+  'אופקים': { rate: 0.18, monthlyCeiling: 19950 },
+  'נתיבות': { rate: 0.16, monthlyCeiling: 19950 },
+  'דימונה': { rate: 0.16, monthlyCeiling: 18480 },
+  'ירוחם': { rate: 0.16, monthlyCeiling: 18480 },
+  'ערד': { rate: 0.16, monthlyCeiling: 18480 },
+  'מעלות תרשיחא': { rate: 0.14, monthlyCeiling: 18480 },
+  'חצור הגלילית': { rate: 0.14, monthlyCeiling: 18480 },
+  'עכו': { rate: 0.12, monthlyCeiling: 17000 },
+  'נהריה': { rate: 0.12, monthlyCeiling: 17000 },
+  'טבריה': { rate: 0.12, monthlyCeiling: 17000 },
+  'צפת': { rate: 0.12, monthlyCeiling: 17000 },
+  'קצרין': { rate: 0.12, monthlyCeiling: 17000 },
+  'בית שאן': { rate: 0.12, monthlyCeiling: 17000 },
+  'מגדל העמק': { rate: 0.12, monthlyCeiling: 17000 },
+  'כסרא סמיע': { rate: 0.12, monthlyCeiling: 17000 },
+  'פקיעין': { rate: 0.12, monthlyCeiling: 17000 },
+  'חורפיש': { rate: 0.12, monthlyCeiling: 17000 },
+  'בית גן': { rate: 0.12, monthlyCeiling: 17000 },
+  'ירכא': { rate: 0.12, monthlyCeiling: 17000 },
+  'אילת': { rate: 0.10, monthlyCeiling: 21500 },
+  'כרמיאל': { rate: 0.07, monthlyCeiling: 13650 },
+  'עפולה': { rate: 0.07, monthlyCeiling: 13650 },
+  'נוף הגליל': { rate: 0.07, monthlyCeiling: 13650 },
+  'שפרעם': { rate: 0.07, monthlyCeiling: 13650 },
+  'קרית מלאכי': { rate: 0.07, monthlyCeiling: 13650 },
+  'אשקלון': { rate: 0.07, monthlyCeiling: 13650 }
 };
+
+// רשימת ערים מרכזיות נפוצות בישראל שאין בהן הנחת מס יישוב (כדי להציע במחשבון)
+export const NON_DISCOUNTED_CITIES = [
+  'תל אביב',
+  'ירושלים',
+  'חיפה',
+  'באר שבע',
+  'ראשון לציון',
+  'פתח תקווה',
+  'נתניה',
+  'אשדוד',
+  'חולון',
+  'בני ברק',
+  'רמת גן',
+  'רחובות',
+  'בת ים',
+  'הרצליה',
+  'כפר סבא',
+  'רעננה',
+  'מודיעין',
+  'חדרה',
+  'לוד',
+  'רמלה',
+  'גבעתיים',
+  'הוד השרון',
+  'ראש העין',
+  'יבנה',
+  'נס ציונה',
+  'קרית אתא',
+  'קרית ביאליק',
+  'קרית מוצקין',
+  'קרית ים'
+];
+
+// פונקציית עזר שמנקה שם עיר מרווחים מיותרים, מקפים, גרשיים ושוני כתיב כמו קריית/קרית
+function normalizeCityName(rawCity) {
+  // אם לא הוזן שם עיר מחזירים מחרוזת ריקה
+  if (!rawCity) {
+    return '';
+  }
+
+  // מסירים רווחים בהתחלה ובסוף ומחליפים מקפים וגרשיים ברווח או כלום
+  let clean = String(rawCity).trim();
+  clean = clean.replace(/[-–—]/g, ' ');
+  clean = clean.replace(/['"״׳]/g, '');
+  clean = clean.replace(/\s+/g, ' ');
+  // מאחדים כתיב של "קריית" ל-"קרית" כדי ששתי הצורות יזוהו תמיד
+  clean = clean.replace(/קריית/g, 'קרית');
+  // מאחדים גם "תל אביב יפו" ל-"תל אביב"
+  if (clean === 'תל אביב יפו') {
+    clean = 'תל אביב';
+  }
+
+  // מחזירים את השם הנקי
+  return clean;
+}
+
+// בודקים האם לעיר שהמשתמש הזין יש הנחת מס יישוב ומחזירים את כל הפרטים שלה
+export function getCityTaxDiscount(cityName) {
+  // מנקים את שם העיר לצורך השוואה מדויקת
+  const normalized = normalizeCityName(cityName);
+
+  // אם השדה ריק מחזירים שאין עיר נבחרת
+  if (!normalized) {
+    return {
+      hasCity: false,
+      hasDiscount: false,
+      cityName: '',
+      rate: 0,
+      percent: 0,
+      monthlyCeiling: 0
+    };
+  }
+
+  // מחפשים התאמה בטבלת היישובים המוטבים
+  const cityKeys = Object.keys(PERIPHERY_CITIES_DISCOUNTS);
+  for (let i = 0; i < cityKeys.length; i++) {
+    const key = cityKeys[i];
+    if (normalizeCityName(key) === normalized) {
+      const info = PERIPHERY_CITIES_DISCOUNTS[key];
+      return {
+        hasCity: true,
+        hasDiscount: true,
+        cityName: key,
+        rate: info.rate,
+        percent: Math.round(info.rate * 100),
+        monthlyCeiling: info.monthlyCeiling
+      };
+    }
+  }
+
+  // אם העיר לא נמצאה בטבלת ההנחות מחזירים שאין לה הנחת מס
+  return {
+    hasCity: true,
+    hasDiscount: false,
+    cityName: String(cityName).trim(),
+    rate: 0,
+    percent: 0,
+    monthlyCeiling: 0
+  };
+}
 
 // מחשבים את סך נקודות הזיכוי של העובד לפי הפרופיל האישי שלו
 export function calculateTaxCreditPoints(profile) {
@@ -137,10 +250,13 @@ export function calculateIncomeTax(grossSalary, taxProfile = {}) {
   // מקזזים את שווי נקודות הזיכוי מהמס (מינימום 0 כדי שלא יהיה מס שלילי)
   let finalTax = Math.max(0, totalTax - creditValue);
 
-  // אם העובד גר ביישוב מוטב שנמצא בטבלת הפריפריה מפחיתים את אחוז ההנחה
-  if (taxProfile && taxProfile.city && PERIPHERY_CITIES_DISCOUNTS[taxProfile.city]) {
-    const discountRate = PERIPHERY_CITIES_DISCOUNTS[taxProfile.city];
-    finalTax = finalTax * (1 - discountRate);
+  // בודקים אם העובד גר ביישוב מוטב שזכאי להנחת מס יישוב לפי חוק
+  const cityDiscount = getCityTaxDiscount(taxProfile && taxProfile.city ? taxProfile.city : '');
+  // אם יש הנחה, מחשבים את הזיכוי (אחוז ההטבה מתוך ההכנסה החייבת עד התקרה החודשית) ומפחיתים מהמס
+  if (cityDiscount.hasDiscount) {
+    const eligibleIncome = Math.min(grossSalary, cityDiscount.monthlyCeiling);
+    const cityTaxCredit = eligibleIncome * cityDiscount.rate;
+    finalTax = Math.max(0, finalTax - cityTaxCredit);
   }
 
   // מחזירים את סכום מס הכנסה הסופי לתשלום
